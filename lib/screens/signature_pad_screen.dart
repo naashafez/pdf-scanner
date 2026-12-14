@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import '../l10n/i18n.dart';
 
 /// لوحة رسم التوقيع — تعيد مسار صورة PNG شفافة للتوقيع
 class SignaturePadScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class SignaturePadScreen extends StatefulWidget {
 
 class _SignaturePadScreenState extends State<SignaturePadScreen> {
   final List<List<Offset>> _strokes = [];
-  Color _color = const Color(0xFF0D2A8A); // أزرق حبر
+  Color _color = Color(0xFF0D2A8A); // أزرق حبر
   double _width = 4;
   bool _saving = false;
 
@@ -69,18 +70,18 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('ارسم توقيعك'),
+        leading: BackButton(),
+        title: Text(tr('signature_pad_1')),
         actions: [
           TextButton(
             onPressed: _strokes.isEmpty ? null : () => setState(_strokes.clear),
-            child: const Text('مسح'),
+            child: Text(tr('reader_home_7')),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: EdgeInsets.symmetric(horizontal: 8),
             child: FilledButton(
               onPressed: _strokes.isEmpty || _saving ? null : _save,
-              child: const Text('حفظ'),
+              child: Text(tr('annotate_12')),
             ),
           ),
         ],
@@ -89,7 +90,7 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
         children: [
           Expanded(
             child: Container(
-              margin: const EdgeInsets.all(16),
+              margin: EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
@@ -100,8 +101,8 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
                 child: Stack(
                   children: [
                     if (_strokes.isEmpty)
-                      const Center(
-                        child: Text('وقّع هنا بإصبعك',
+                      Center(
+                        child: Text(tr('signature_pad_2'),
                             style: TextStyle(color: Colors.black38, fontSize: 18)),
                       ),
                     Positioned(
@@ -130,25 +131,25 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Row(
                 children: [
                   for (final c in _colors)
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      padding: EdgeInsetsDirectional.only(end: 8),
                       child: GestureDetector(
                         onTap: () => setState(() => _color = c),
                         child: CircleAvatar(
                           radius: 18,
                           backgroundColor: c,
                           child: _color == c
-                              ? const Icon(Icons.check, color: Colors.white, size: 18)
+                              ? Icon(Icons.check, color: Colors.white, size: 18)
                               : null,
                         ),
                       ),
                     ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.line_weight),
+                  SizedBox(width: 8),
+                  Icon(Icons.line_weight),
                   Expanded(
                     child: Slider(
                       min: 2,

@@ -1,5 +1,6 @@
 import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import '../l10n/i18n.dart';
 
 /// محرك استخراج النص
 enum OcrEngine { arabic, latin }
@@ -8,9 +9,9 @@ extension OcrEngineLabel on OcrEngine {
   String get label {
     switch (this) {
       case OcrEngine.arabic:
-        return 'عربي + إنجليزي';
+        return tr('ocr_10');
       case OcrEngine.latin:
-        return 'إنجليزي فقط (أدق)';
+        return tr('ocr_11');
     }
   }
 }
@@ -36,7 +37,7 @@ class OcrService {
   }) async {
     final buffer = StringBuffer();
     void addPage(int i, String text) {
-      if (imagePaths.length > 1) buffer.writeln('—— صفحة ${i + 1} ——');
+      if (imagePaths.length > 1) buffer.writeln(tr('ocr_12', {'p0': i + 1}));
       buffer.writeln(text.trim());
       buffer.writeln();
       onProgress?.call(i + 1);

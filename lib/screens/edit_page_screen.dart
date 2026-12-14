@@ -7,6 +7,7 @@ import '../models/scan_page.dart';
 import '../services/annotation_baker.dart';
 import '../services/image_processor.dart';
 import '../widgets/error_dialog.dart';
+import '../l10n/i18n.dart';
 
 /// شاشة تعديل صفحة: الألوان، التدوير 90°، وتصحيح الميل الدقيق
 class EditPageScreen extends StatefulWidget {
@@ -58,7 +59,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
     } catch (e) {
       if (!mounted || id != _jobId) return;
       setState(() => _busy = false);
-      await showErrorDialog(context, title: 'خطأ في معالجة الصورة', error: e);
+      await showErrorDialog(context, title: tr('edit_page_1'), error: e);
     }
   }
 
@@ -89,7 +90,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      await showErrorDialog(context, title: 'تعذّر الحفظ', error: e);
+      await showErrorDialog(context, title: tr('edit_page_2'), error: e);
     }
   }
 
@@ -124,15 +125,15 @@ class _EditPageScreenState extends State<EditPageScreen> {
         final discard = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('تجاهل التعديلات؟'),
-            content: const Text('لم تحفظ التعديلات على هذه الصفحة.'),
+            title: Text(tr('annotate_8')),
+            content: Text(tr('edit_page_3')),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('متابعة التعديل')),
+                  child: Text(tr('edit_page_4'))),
               FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('تجاهل')),
+                  child: Text(tr('annotate_10'))),
             ],
           ),
         );
@@ -142,15 +143,15 @@ class _EditPageScreenState extends State<EditPageScreen> {
       },
       child: Scaffold(
       appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('تعديل الصفحة'),
+        leading: BackButton(),
+        title: Text(tr('edit_page_5')),
         actions: [
-          TextButton(onPressed: _busy ? null : _reset, child: const Text('إعادة ضبط')),
+          TextButton(onPressed: _busy ? null : _reset, child: Text(tr('edit_page_6'))),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: EdgeInsets.symmetric(horizontal: 8),
             child: FilledButton(
               onPressed: _busy || !_dirty ? null : _save,
-              child: const Text('حفظ'),
+              child: Text(tr('annotate_12')),
             ),
           ),
         ],
@@ -161,7 +162,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
           Expanded(
             child: Container(
               color: scheme.surfaceContainerHighest,
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -181,7 +182,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
                             painter: _GridPainter(scheme.primary)),
                       ),
                     ),
-                  if (_busy) const CircularProgressIndicator(),
+                  if (_busy) CircularProgressIndicator(),
                 ],
               ),
             ),
@@ -191,13 +192,13 @@ class _EditPageScreenState extends State<EditPageScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('تصحيح الألوان',
+                  Text(tr('edit_page_7'),
                       style: Theme.of(context).textTheme.labelLarge),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
@@ -214,23 +215,23 @@ class _EditPageScreenState extends State<EditPageScreen> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Row(
                     children: [
-                      Text('تصحيح الميل: ${_angle.toStringAsFixed(1)}°',
+                      Text(tr('edit_page_8', {'p0': _angle.toStringAsFixed(1)}),
                           style: Theme.of(context).textTheme.labelLarge),
-                      const Spacer(),
+                      Spacer(),
                       IconButton(
-                        tooltip: 'تدوير لليسار',
-                        icon: const Icon(Icons.rotate_left),
+                        tooltip: tr('crop_6'),
+                        icon: Icon(Icons.rotate_left),
                         onPressed: () {
                           setState(() => _turns = (_turns + 3) % 4);
                           _render();
                         },
                       ),
                       IconButton(
-                        tooltip: 'تدوير لليمين',
-                        icon: const Icon(Icons.rotate_right),
+                        tooltip: tr('crop_7'),
+                        icon: Icon(Icons.rotate_right),
                         onPressed: () {
                           setState(() => _turns = (_turns + 1) % 4);
                           _render();
@@ -252,7 +253,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
                     },
                   ),
                   Text(
-                    'حرّك الشريط حتى تصبح سطور الكتابة موازية للشبكة',
+                    tr('edit_page_9'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),

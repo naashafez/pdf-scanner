@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../services/app_settings.dart';
 import '../services/ocr_service.dart';
+import '../l10n/i18n.dart';
 
 /// استخراج النص من الصفحات الممسوحة ونسخه أو مشاركته
 class OcrScreen extends StatefulWidget {
@@ -63,24 +64,24 @@ class _OcrScreenState extends State<OcrScreen> {
     final ready = _text != null;
     return Scaffold(
       appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('النص المستخرج'),
+        leading: BackButton(),
+        title: Text(tr('ocr_1')),
         actions: [
           if (ready) ...[
             IconButton(
-              tooltip: 'نسخ',
-              icon: const Icon(Icons.copy),
+              tooltip: tr('ocr_2'),
+              icon: Icon(Icons.copy),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: _controller.text));
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم نسخ النص')));
+                    SnackBar(content: Text(tr('ocr_3'))));
               },
             ),
             Builder(
               builder: (btnCtx) => IconButton(
-                tooltip: 'مشاركة',
-                icon: const Icon(Icons.share),
+                tooltip: tr('documents_25'),
+                icon: Icon(Icons.share),
                 onPressed: () {
                   final box = btnCtx.findRenderObject() as RenderBox?;
                   Share.share(
@@ -98,7 +99,7 @@ class _OcrScreenState extends State<OcrScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<OcrEngine>(
@@ -124,13 +125,13 @@ class _OcrScreenState extends State<OcrScreen> {
     if (_error != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('حدث خطأ: $_error', textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _run, child: const Text('إعادة المحاولة')),
+              Text(tr('ocr_4', {'p0': _error}), textAlign: TextAlign.center),
+              SizedBox(height: 12),
+              FilledButton(onPressed: _run, child: Text(tr('ocr_5'))),
             ],
           ),
         ),
@@ -142,23 +143,23 @@ class _OcrScreenState extends State<OcrScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text('جارٍ قراءة الصفحة ${(_done + 1).clamp(1, total)} من $total…'),
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text(tr('ocr_6', {'p0': (_done + 1).clamp(1, total), 'p1': total})),
             if (_engine == OcrEngine.arabic)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('قد تستغرق القراءة بالعربي بضع ثوانٍ لكل صفحة'),
+                child: Text(tr('ocr_7')),
               ),
           ],
         ),
       );
     }
     if (_text!.isEmpty) {
-      return const Center(child: Text('لم يتم العثور على نص.'));
+      return Center(child: Text(tr('ocr_8')));
     }
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: TextField(
         controller: _controller,
         maxLines: null,
@@ -167,10 +168,10 @@ class _OcrScreenState extends State<OcrScreen> {
         textDirection: _engine == OcrEngine.arabic
             ? TextDirection.rtl
             : TextDirection.ltr,
-        style: const TextStyle(fontSize: 16, height: 1.6),
-        decoration: const InputDecoration(
+        style: TextStyle(fontSize: 16, height: 1.6),
+        decoration: InputDecoration(
           border: OutlineInputBorder(),
-          helperText: 'يمكنك تصحيح النص هنا قبل النسخ أو المشاركة',
+          helperText: tr('ocr_9'),
         ),
       ),
     );

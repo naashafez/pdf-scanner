@@ -1,7 +1,7 @@
 name: pdf_scanner
 description: ماسح مستندات PDF بالكاميرا - بدون علامة مائية وبدون قيود.
 publish_to: 'none'
-version: 1.4.0+5
+version: 2.0.0+6
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -26,6 +26,12 @@ dependencies:
   shared_preferences: ^2.3.2
   # عرض وطباعة ودمج ملفات PDF
   printing: ^5.13.4
+  # قارئ PDF (تكبير، بحث، تحديد نص)
+  pdfrx: ^3.7.0
+  # اختيار ملف PDF من الجوال
+  file_selector: ^1.0.3
+  # فتح الروابط داخل ملفات PDF
+  url_launcher: ^6.3.1
   # مشاركة/حفظ الملفات
   share_plus: ^10.1.2
   # استخراج النص من الصور (OCR)
@@ -42,6 +48,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/i18n/
     - assets/tessdata/
     - assets/tessdata_config.json
 

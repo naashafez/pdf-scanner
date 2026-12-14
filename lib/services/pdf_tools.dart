@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'pdf_service.dart';
+import '../l10n/i18n.dart';
 
 /// أدوات على ملفات PDF المحفوظة: دمج، وتحويل إلى صور
 class PdfTools {
@@ -26,7 +27,7 @@ class PdfTools {
       final bytes = await files[f].readAsBytes();
       await for (final page in Printing.raster(bytes, dpi: _dpi)) {
         pageNo++;
-        onProgress?.call('الملف ${f + 1} من ${files.length} • صفحة $pageNo');
+        onProgress?.call(tr('pdf_tools_1', {'p0': f + 1, 'p1': files.length, 'p2': pageNo}));
         final jpg = await compute(
             _toJpg, _RasterJob(page.pixels, page.width, page.height));
         final image = pw.MemoryImage(jpg);

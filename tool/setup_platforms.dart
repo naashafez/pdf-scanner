@@ -1,5 +1,6 @@
 // يضبط إعدادات أندرويد وآيفون بعد تشغيل `flutter create .`
 // التشغيل:  dart run tool/setup_platforms.dart
+import 'dart:convert';
 import 'dart:io';
 
 const appName = 'ماسح PDF';
@@ -52,9 +53,48 @@ void _android() {
       );
     }
     s = s.replaceFirst(
-        RegExp(r'android:label="[^"]*"'), 'android:label="$appName"');
+        RegExp(r'android:label="[^"]*"'), 'android:label="@string/app_name"');
     manifest.writeAsStringSync(s);
   }
+
+  // فتح ملفات PDF من تطبيقات أخرى ("فتح باستخدام" و"مشاركة")
+  if (manifest.existsSync()) {
+    var m = manifest.readAsStringSync();
+    if (!m.contains('application/pdf')) {
+      const filters = '''
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>''';
+      final i = m.indexOf('</intent-filter>');
+      if (i != -1) {
+        final end = i + '</intent-filter>'.length;
+        m = m.substring(0, end) + filters + m.substring(end);
+      }
+    }
+    // للسماح بفتح الروابط داخل ملفات PDF (Android 11+)
+    if (!m.contains('android.intent.action.VIEW" />\n            <data android:scheme="https"')) {
+      m = m.replaceFirst('</manifest>', '''    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+</manifest>''');
+    }
+    manifest.writeAsStringSync(m);
+  }
+  _writeMainActivity();
+  _writeAppNames();
 
   // قواعد R8 لنسخة الإصدار (تمنع أخطاء ML Kit وتحمي مكتبة Tesseract)
   if (Directory('android/app').existsSync()) {
@@ -187,3 +227,123 @@ post_install do |installer|
   end
 end
 ''';
+
+/// MainActivity يستقبل ملفات PDF من التطبيقات الأخرى ويمررها إلى Flutter
+void _writeMainActivity() {
+  final root = Directory('android/app/src/main/kotlin');
+  if (!root.existsSync()) return;
+  final files = root
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('MainActivity.kt'))
+      .toList();
+  if (files.isEmpty) return;
+  final file = files.first;
+  final pkg = RegExp(r'^package\s+([\w.]+)', multiLine: true)
+          .firstMatch(file.readAsStringSync())
+          ?.group(1) ??
+      'com.hawi.pdf_scanner';
+  file.writeAsStringSync('''
+package $pkg
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.OpenableColumns
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+
+class MainActivity : FlutterActivity() {
+    private var channel: MethodChannel? = null
+    private var pendingPath: String? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pdf_scanner/open_file")
+        channel?.setMethodCallHandler { call, result ->
+            if (call.method == "getInitialFile") {
+                result.success(pendingPath)
+                pendingPath = null
+            } else {
+                result.notImplemented()
+            }
+        }
+        pendingPath = copyFromIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val path = copyFromIntent(intent) ?: return
+        channel?.invokeMethod("openFile", path)
+    }
+
+    private fun uriFrom(intent: Intent?): Uri? {
+        if (intent == null) return null
+        return when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND ->
+                if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                }
+            else -> null
+        }
+    }
+
+    private fun copyFromIntent(intent: Intent?): String? {
+        val uri = uriFrom(intent) ?: return null
+        return try {
+            var name = displayName(uri) ?: "document.pdf"
+            name = name.map { if (it in "/:*?<>|") '_' else it }.joinToString("")
+            if (!name.lowercase().endsWith(".pdf")) name += ".pdf"
+            val dir = File(cacheDir, "incoming")
+            dir.mkdirs()
+            val out = File(dir, name)
+            val input = contentResolver.openInputStream(uri) ?: return null
+            input.use { inp -> out.outputStream().use { outp -> inp.copyTo(outp) } }
+            out.absolutePath
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun displayName(uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+''');
+}
+
+/// اسم التطبيق بلغة الجهاز (من ملفات الترجمة)
+void _writeAppNames() {
+  final res = Directory('android/app/src/main/res');
+  if (!res.existsSync()) return;
+  for (final f in Directory('assets/i18n').listSync().whereType<File>()) {
+    if (!f.path.endsWith('.json')) continue;
+    final code = f.uri.pathSegments.last.replaceAll('.json', '');
+    final map = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    final name = (map['app_name'] ?? 'PDF Scanner')
+        .toString()
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll("'", r"\'");
+    final dirs = [if (code == 'en') 'values', 'values-$code'];
+    for (final d in dirs) {
+      final dir = Directory('${res.path}/$d')..createSync(recursive: true);
+      File('${dir.path}/strings.xml').writeAsStringSync(
+          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">$name</string>\n</resources>\n');
+    }
+  }
+}

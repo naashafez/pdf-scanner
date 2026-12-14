@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../l10n/i18n.dart';
 
 /// نافذة خطأ واضحة: عنوان مفهوم + زر إغلاق + تفاصيل تقنية مخفية يمكن نسخها
 Future<void> showErrorDialog(
@@ -12,7 +13,7 @@ Future<void> showErrorDialog(
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.error_outline, size: 40),
+      icon: Icon(Icons.error_outline, size: 40),
       title: Text(title, textAlign: TextAlign.center),
       content: SingleChildScrollView(
         child: Column(
@@ -21,10 +22,10 @@ Future<void> showErrorDialog(
           children: [
             if (message != null) Text(message, textAlign: TextAlign.center),
             if (details.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: const Text('التفاصيل التقنية'),
+                title: Text(tr('error_dialog_1')),
                 children: [
                   Directionality(
                     textDirection: TextDirection.ltr,
@@ -32,7 +33,7 @@ Future<void> showErrorDialog(
                       details.length > 1500
                           ? '${details.substring(0, 1500)}…'
                           : details,
-                      style: const TextStyle(fontSize: 11),
+                      style: TextStyle(fontSize: 11),
                     ),
                   ),
                 ],
@@ -44,8 +45,8 @@ Future<void> showErrorDialog(
       actions: [
         if (details.isNotEmpty)
           TextButton.icon(
-            icon: const Icon(Icons.copy, size: 18),
-            label: const Text('نسخ التفاصيل'),
+            icon: Icon(Icons.copy, size: 18),
+            label: Text(tr('error_dialog_2')),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: details));
               Navigator.pop(ctx);
@@ -53,7 +54,7 @@ Future<void> showErrorDialog(
           ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('إغلاق'),
+          child: Text(tr('error_dialog_3')),
         ),
       ],
     ),

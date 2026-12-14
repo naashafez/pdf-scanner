@@ -1,17 +1,18 @@
-/// أنواع تصحيح الألوان المتاحة لكل صفحة
+
+import '../l10n/i18n.dart';/// أنواع تصحيح الألوان المتاحة لكل صفحة
 enum PageFilter { original, autoColor, grayscale, blackWhite }
 
 extension PageFilterLabel on PageFilter {
   String get label {
     switch (this) {
       case PageFilter.original:
-        return 'الأصلية';
+        return tr('scan_page_1');
       case PageFilter.autoColor:
-        return 'تحسين تلقائي';
+        return tr('scan_page_2');
       case PageFilter.grayscale:
-        return 'رمادي';
+        return tr('scan_page_3');
       case PageFilter.blackWhite:
-        return 'أبيض وأسود';
+        return tr('scan_page_4');
     }
   }
 }

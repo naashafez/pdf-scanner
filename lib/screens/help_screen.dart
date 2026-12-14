@@ -1,64 +1,70 @@
 import 'package:flutter/material.dart';
+import '../l10n/i18n.dart';
 
 /// قسم المساعدة: شرح مختصر لاستخدام التطبيق
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
-  static const _tips = [
+  static List<(IconData, String, String)> get _tips => [
     (
       Icons.document_scanner_outlined,
-      'المسح بالكاميرا',
-      'اضغط "مسح بالكاميرا" ووجّه الجوال نحو الورقة. يحدد التطبيق الحواف ويصحح الزاوية تلقائياً، ويمكنك تصوير عدة صفحات متتالية.'
+      tr('help_1'),
+      tr('help_2')
     ),
     (
       Icons.photo_library_outlined,
-      'من المعرض',
-      'أضف صوراً من جوالك، ثم دوّرها بزرَّي التدوير واسحب الدوائر الأربع إلى زوايا الورقة.'
+      tr('help_3'),
+      tr('help_4')
     ),
     (
       Icons.tune,
-      'تعديل الصفحة',
-      'زر "تدوير" على الصفحة يديرها 90° مباشرة. وزر "تعديل" لتغيير الألوان وتصحيح الميل بالشريط.'
+      tr('edit_page_5'),
+      tr('help_5')
     ),
     (
       Icons.drag_handle,
-      'ترتيب الصفحات',
-      'اسحب أيقونة ☰ بجانب الصفحة لتغيير ترتيبها. وزر سلة المهملات يحذفها (يمكنك التراجع).'
+      tr('help_6'),
+      tr('help_7')
     ),
     (
       Icons.picture_as_pdf_outlined,
-      'الحفظ كـ PDF',
-      'اضغط "حفظ PDF" واختر الاسم والجودة ومقاس الصفحة. تجد الملفات لاحقاً في قسم "ملفاتي".'
+      tr('help_8'),
+      tr('help_9')
     ),
     (
       Icons.draw_outlined,
-      'التوقيع والكتابة',
-      'زر "توقيع" على أي صفحة يتيح إضافة توقيعك أو نص أو التاريخ، ثم اسحبه لمكانه وغيّر حجمه. يُحفظ توقيعك لاستخدامه لاحقاً.'
+      tr('help_10'),
+      tr('help_11')
     ),
     (
       Icons.badge_outlined,
-      'بطاقة الهوية',
-      'صوّر وجهي البطاقة فيجمعهما التطبيق في صفحة A4 واحدة بالمقاس الحقيقي، جاهزة للطباعة.'
+      tr('help_12'),
+      tr('help_13')
+    ),
+    (
+      Icons.chrome_reader_mode_outlined,
+      tr('reader_home_1'),
+      tr('help_reader')
     ),
     (
       Icons.folder_outlined,
-      'ملفاتي',
-      'اضغط على ملف لعرضه. من قائمة ⋮ يمكنك الطباعة، إعادة التسمية، المشاركة كصور. اضغط مطولاً لتحديد عدة ملفات ودمجها.'
+      tr('documents_15'),
+      tr('help_14')
     ),
     (
       Icons.text_snippet_outlined,
-      'استخراج النص',
-      'زر "النص" في الأعلى يقرأ الكتابة من الصفحات (عربي وإنجليزي) لتنسخها أو تشاركها.'
+      tr('help_15'),
+      tr('help_16')
     ),
     (
       Icons.save_outlined,
-      'حفظ تلقائي',
-      'صفحاتك محفوظة تلقائياً؛ إذا أغلقت التطبيق ستجدها عند فتحه مرة أخرى.'
+      tr('help_17'),
+      tr('help_18')
     ),
     (
       Icons.arrow_back,
-      'التنقل',
-      'سهم الرجوع أعلى "المستند الحالي" يعيدك للشاشة الرئيسية وتبقى صفحاتك محفوظة (اضغط "متابعة المستند الحالي" للعودة إليها). الضغط على "المسح" في الشريط السفلي يعيدك للرئيسية أيضاً. والرجوع من الشاشة الرئيسية يسألك قبل الخروج.'
+      tr('help_19'),
+      tr('help_20')
     ),
   ];
 
@@ -66,32 +72,32 @@ class HelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('المساعدة')),
+      appBar: AppBar(title: Text(tr('help_21'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         children: [
           for (final (icon, title, body) in _tips)
             Card(
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: EdgeInsets.only(bottom: 10),
               child: ListTile(
                 contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 leading: CircleAvatar(
                   backgroundColor: scheme.primaryContainer,
                   child: Icon(icon, color: scheme.onPrimaryContainer),
                 ),
                 title: Text(title,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(body, style: const TextStyle(height: 1.5)),
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text(body, style: TextStyle(height: 1.5)),
                 ),
               ),
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Center(
             child: Text(
-              'ماسح PDF • الإصدار 1.4\nبدون علامة مائية وبدون قيود',
+              tr('help_22'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

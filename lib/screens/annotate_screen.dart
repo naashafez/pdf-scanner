@@ -10,6 +10,7 @@ import '../services/draft_store.dart';
 import '../services/image_processor.dart';
 import '../widgets/error_dialog.dart';
 import 'signature_pad_screen.dart';
+import '../l10n/i18n.dart';
 
 /// إضافة توقيع ونص وتاريخ فوق الصفحة
 class AnnotateScreen extends StatefulWidget {
@@ -87,22 +88,22 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.history_edu),
-                title: const Text('استخدام توقيعي المحفوظ'),
+                leading: Icon(Icons.history_edu),
+                title: Text(tr('annotate_1')),
                 subtitle: Container(
                   height: 56,
-                  margin: const EdgeInsets.only(top: 6),
+                  margin: EdgeInsets.only(top: 6),
                   color: Colors.white,
                   child: Image.file(File(saved)),
                 ),
                 onTap: () => Navigator.pop(ctx, 'saved'),
               ),
               ListTile(
-                leading: const Icon(Icons.draw_outlined),
-                title: const Text('رسم توقيع جديد'),
+                leading: Icon(Icons.draw_outlined),
+                title: Text(tr('annotate_2')),
                 onTap: () => Navigator.pop(ctx, 'new'),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
             ],
           ),
         ),
@@ -114,7 +115,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
     if (source == null) {
       if (!mounted) return;
       final drawn = await Navigator.of(context).push<String>(
-        MaterialPageRoute(builder: (_) => const SignaturePadScreen()),
+        MaterialPageRoute(builder: (_) => SignaturePadScreen()),
       );
       if (drawn == null) return;
       settings.setSignature(drawn); // يصبح التوقيع المحفوظ
@@ -138,24 +139,24 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('النص'),
+        title: Text(tr('annotate_3')),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 3,
           minLines: 1,
-          decoration: const InputDecoration(
-            hintText: 'اكتب النص هنا',
+          decoration: InputDecoration(
+            hintText: tr('annotate_4'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء')),
+              child: Text(tr('annotate_5'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: const Text('تم')),
+              child: Text(tr('annotate_6'))),
         ],
       ),
     );
@@ -212,7 +213,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      await showErrorDialog(context, title: 'تعذّر حفظ التعديلات', error: e);
+      await showErrorDialog(context, title: tr('annotate_7'), error: e);
     }
   }
 
@@ -242,14 +243,14 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
         final discard = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('تجاهل التعديلات؟'),
+            title: Text(tr('annotate_8')),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('متابعة')),
+                  child: Text(tr('annotate_9'))),
               FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('تجاهل')),
+                  child: Text(tr('annotate_10'))),
             ],
           ),
         );
@@ -257,19 +258,19 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: const BackButton(),
-          title: const Text('توقيع وكتابة'),
+          leading: BackButton(),
+          title: Text(tr('annotate_11')),
           actions: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: EdgeInsets.symmetric(horizontal: 8),
               child: FilledButton(
                 onPressed: _saving || !_changed ? null : _save,
                 child: _saving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('حفظ'),
+                    : Text(tr('annotate_12')),
               ),
             ),
           ],
@@ -279,9 +280,9 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
             Expanded(
               child: Container(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12),
                 child: _imageSize == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(child: CircularProgressIndicator())
                     : _buildCanvas(),
               ),
             ),
@@ -334,7 +335,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
       h = w * (_sigAspect[a.imagePath] ?? 0.4);
       child = a.imagePath != null && File(a.imagePath!).existsSync()
           ? Image.file(File(a.imagePath!), fit: BoxFit.fill)
-          : const Icon(Icons.broken_image);
+          : Icon(Icons.broken_image);
     } else {
       final tp = AnnotationBaker.textPainterFor(a, dw);
       w = tp.width;
@@ -375,7 +376,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        padding: EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -383,7 +384,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
             if (selected != null) ...[
               Row(
                 children: [
-                  const Icon(Icons.format_size, size: 20),
+                  Icon(Icons.format_size, size: 20),
                   Expanded(
                     child: Slider(
                       min: selected.type == AnnotationType.signature ? 0.08 : 0.015,
@@ -400,8 +401,8 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
                   ),
                   if (selected.type == AnnotationType.text)
                     IconButton(
-                      tooltip: 'تعديل النص',
-                      icon: const Icon(Icons.edit_outlined),
+                      tooltip: tr('annotate_13'),
+                      icon: Icon(Icons.edit_outlined),
                       onPressed: () async {
                         final t = await _askText(initial: selected.text);
                         if (t != null && t.isNotEmpty) {
@@ -413,7 +414,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
                       },
                     ),
                   IconButton(
-                    tooltip: 'حذف',
+                    tooltip: tr('annotate_14'),
                     icon: Icon(Icons.delete_outline, color: scheme.error),
                     onPressed: () => setState(() {
                       _items.removeAt(_selected!);
@@ -425,13 +426,13 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
               ),
               if (selected.type == AnnotationType.text)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.only(bottom: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (final c in _textColors)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          padding: EdgeInsets.symmetric(horizontal: 6),
                           child: GestureDetector(
                             onTap: () => setState(() {
                               selected.color = c;
@@ -441,7 +442,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
                               radius: 15,
                               backgroundColor: Color(c),
                               child: selected.color == c
-                                  ? const Icon(Icons.check,
+                                  ? Icon(Icons.check,
                                       size: 16, color: Colors.white)
                                   : null,
                             ),
@@ -452,11 +453,11 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
                 ),
             ] else
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: EdgeInsets.only(bottom: 8),
                 child: Text(
                   _items.isEmpty
-                      ? 'أضف توقيعاً أو نصاً، ثم اسحبه لمكانه'
-                      : 'اضغط على عنصر لتغيير حجمه أو حذفه، واسحبه لتحريكه',
+                      ? tr('annotate_15')
+                      : tr('annotate_16'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -466,24 +467,24 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: _addSignature,
-                    icon: const Icon(Icons.draw_outlined),
-                    label: const Text('توقيع'),
+                    icon: Icon(Icons.draw_outlined),
+                    label: Text(tr('annotate_17')),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: _addText,
-                    icon: const Icon(Icons.text_fields),
-                    label: const Text('نص'),
+                    icon: Icon(Icons.text_fields),
+                    label: Text(tr('annotate_18')),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: _addDate,
-                    icon: const Icon(Icons.today_outlined),
-                    label: const Text('التاريخ'),
+                    icon: Icon(Icons.today_outlined),
+                    label: Text(tr('annotate_19')),
                   ),
                 ),
               ],

@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:pdfrx/pdfrx.dart';
+
 import 'screens/main_shell.dart';
 import 'services/app_settings.dart';
+import 'services/open_file_service.dart';
+import 'services/recent_files.dart';
+import 'l10n/i18n.dart';
+
+/// مفتاح التنقل العام (لفتح ملفات PDF القادمة من تطبيقات أخرى)
+final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await pdfrxFlutterInitialize();
   await AppSettings.instance.load();
-  runApp(const MyApp());
+  await I18n.load(I18n.resolve(AppSettings.instance.languageCode));
+  await RecentFiles.instance.load();
+  runApp(MyApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    OpenFileService.init(navigatorKey);
+  });
 }
 
 /// لون التطبيق الرئيسي — غيّره كما تحب
@@ -42,7 +56,7 @@ ThemeData _buildTheme(Brightness brightness) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -76,11 +90,12 @@ class MyApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
-        title: 'ماسح PDF',
+        title: tr('main_1'),
+        navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: const [
+        locale: Locale(I18n.code),
+        supportedLocales: [for (final c in kLanguages.keys) Locale(c)],
+        localizationsDelegates: [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
@@ -88,7 +103,8 @@ class MyApp extends StatelessWidget {
         themeMode: settings.themeMode,
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
-        home: const MainShell(),
+        // إعادة بناء الواجهة كاملة عند تغيير اللغة
+        home: MainShell(key: ValueKey(I18n.code)),
       ),
     );
   }

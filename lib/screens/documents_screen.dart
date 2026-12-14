@@ -8,7 +8,8 @@ import '../services/pdf_service.dart';
 import '../services/pdf_tools.dart';
 import '../widgets/error_dialog.dart';
 import 'home_screen.dart' show sharePdf;
-import 'pdf_viewer_screen.dart';
+import 'pdf_reader_screen.dart';
+import '../l10n/i18n.dart';
 
 /// قسم "ملفاتي": ملفات PDF المحفوظة
 class DocumentsScreen extends StatefulWidget {
@@ -59,8 +60,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   String _details(File f) {
     final kb = f.lengthSync() / 1024;
     final size = kb > 1024
-        ? '${(kb / 1024).toStringAsFixed(1)} م.ب'
-        : '${kb.toStringAsFixed(0)} ك.ب';
+        ? tr('documents_1', {'p0': (kb / 1024).toStringAsFixed(1)})
+        : tr('documents_2', {'p0': kb.toStringAsFixed(0)});
     final d = f.lastModifiedSync();
     String two(int n) => n.toString().padLeft(2, '0');
     return '$size • ${d.year}/${two(d.month)}/${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
@@ -81,7 +82,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   void _open(File f) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => PdfViewerScreen(file: f)),
+      MaterialPageRoute(builder: (_) => PdfReaderScreen(path: f.path)),
     );
   }
 
@@ -99,7 +100,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             suffixText: '.pdf',
             border: OutlineInputBorder(),
           ),
@@ -107,17 +108,17 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء')),
+              child: Text(tr('annotate_5'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, controller.text),
-              child: const Text('حفظ')),
+              child: Text(tr('annotate_12'))),
         ],
       ),
     );
   }
 
   Future<void> _rename(File f) async {
-    final name = await _askName('إعادة تسمية', _bareName(f));
+    final name = await _askName(tr('documents_3'), _bareName(f));
     if (name == null) return;
     final clean = PdfService.safeName(name);
     if (clean == _bareName(f)) return;
@@ -127,12 +128,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Future<void> _exportImages(File f, BuildContext shareCtx) async {
-    setState(() => _busy = 'تحويل الصفحات إلى صور…');
+    setState(() => _busy = tr('documents_4'));
     try {
       final paths = await PdfTools.toImages(
         f,
         onProgress: (p) {
-          if (mounted) setState(() => _busy = 'تحويل الصفحة $p…');
+          if (mounted) setState(() => _busy = tr('documents_5', {'p0': p}));
         },
       );
       if (!mounted) return;
@@ -146,21 +147,21 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = null);
-      await showErrorDialog(context, title: 'تعذّر التحويل إلى صور', error: e);
+      await showErrorDialog(context, title: tr('documents_6'), error: e);
     }
   }
 
   Future<void> _merge() async {
     if (_selected.length < 2) return;
-    final name = await _askName('اسم الملف المدمج', 'ملف مدمج');
+    final name = await _askName(tr('documents_7'), tr('documents_8'));
     if (name == null) return;
-    setState(() => _busy = 'جارٍ الدمج…');
+    setState(() => _busy = tr('documents_9'));
     try {
       await PdfTools.merge(
         List<File>.from(_selected),
         name,
         onProgress: (m) {
-          if (mounted) setState(() => _busy = 'جارٍ الدمج: $m');
+          if (mounted) setState(() => _busy = tr('documents_10', {'p0': m}));
         },
       );
       if (!mounted) return;
@@ -171,11 +172,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم إنشاء الملف المدمج')));
+          SnackBar(content: Text(tr('documents_11'))));
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = null);
-      await showErrorDialog(context, title: 'تعذّر الدمج', error: e);
+      await showErrorDialog(context, title: tr('documents_12'), error: e);
     }
   }
 
@@ -183,17 +184,17 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف'),
+        title: Text(tr('annotate_14')),
         content: Text(files.length == 1
-            ? 'هل تريد حذف "${_name(files.first)}"؟'
-            : 'هل تريد حذف ${files.length} ملفات؟'),
+            ? tr('documents_13', {'p0': _name(files.first)})
+            : tr('documents_14', {'p0': files.length})),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tr('annotate_5'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف')),
+              child: Text(tr('annotate_14'))),
         ],
       ),
     );
@@ -217,7 +218,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           Scaffold(
             appBar: _selecting ? _selectionBar() : _normalBar(),
             body: files == null
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(child: CircularProgressIndicator())
                 : files.isEmpty
                     ? _buildEmpty()
                     : _buildList(files),
@@ -229,12 +230,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 child: Center(
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: EdgeInsets.all(24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const CircularProgressIndicator(),
-                          const SizedBox(height: 16),
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
                           Text(_busy!, textAlign: TextAlign.center),
                         ],
                       ),
@@ -248,11 +249,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   PreferredSizeWidget _normalBar() => AppBar(
-        title: const Text('ملفاتي'),
+        title: Text(tr('documents_15')),
         actions: [
           IconButton(
-            tooltip: 'تحديث',
-            icon: const Icon(Icons.refresh),
+            tooltip: tr('documents_16'),
+            icon: Icon(Icons.refresh),
             onPressed: _load,
           ),
         ],
@@ -260,20 +261,20 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   PreferredSizeWidget _selectionBar() => AppBar(
         leading: IconButton(
-          tooltip: 'إلغاء التحديد',
-          icon: const Icon(Icons.close),
+          tooltip: tr('documents_17'),
+          icon: Icon(Icons.close),
           onPressed: () => setState(_selected.clear),
         ),
-        title: Text('${_selected.length} محدد'),
+        title: Text(tr('documents_18', {'p0': _selected.length})),
         actions: [
           TextButton.icon(
             onPressed: _selected.length >= 2 ? _merge : null,
-            icon: const Icon(Icons.merge_type),
-            label: const Text('دمج'),
+            icon: Icon(Icons.merge_type),
+            label: Text(tr('documents_19')),
           ),
           IconButton(
-            tooltip: 'حذف',
-            icon: const Icon(Icons.delete_outline),
+            tooltip: tr('annotate_14'),
+            icon: Icon(Icons.delete_outline),
             onPressed: () => _delete(List<File>.from(_selected)),
           ),
         ],
@@ -282,20 +283,20 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget _buildEmpty() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.folder_open,
                 size: 80, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 12),
-            const Text('لا توجد ملفات محفوظة بعد'),
-            const SizedBox(height: 16),
+            SizedBox(height: 12),
+            Text(tr('documents_20')),
+            SizedBox(height: 16),
             if (widget.onStartScan != null)
               FilledButton.icon(
                 onPressed: widget.onStartScan,
-                icon: const Icon(Icons.document_scanner_outlined),
-                label: const Text('ابدأ المسح'),
+                icon: Icon(Icons.document_scanner_outlined),
+                label: Text(tr('documents_21')),
               ),
           ],
         ),
@@ -308,13 +309,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+        padding: EdgeInsets.fromLTRB(12, 4, 12, 16),
         children: [
           if (!_selecting && files.length > 1)
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
               child: Text(
-                'اضغط مطولاً على ملف لتحديده (للدمج أو الحذف)',
+                tr('documents_22'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -324,10 +325,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   _selected.indexWhere((s) => s.path == f.path);
               final isSelected = order >= 0;
               return Card(
-                margin: const EdgeInsets.symmetric(vertical: 5),
+                margin: EdgeInsets.symmetric(vertical: 5),
                 color: isSelected ? scheme.primaryContainer : null,
                 child: ListTile(
-                  contentPadding: const EdgeInsetsDirectional.only(
+                  contentPadding: EdgeInsetsDirectional.only(
                       start: 12, end: 4),
                   leading: isSelected
                       ? CircleAvatar(
@@ -337,7 +338,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         )
                       : CircleAvatar(
                           backgroundColor: Colors.red.withValues(alpha: 0.12),
-                          child: const Icon(Icons.picture_as_pdf,
+                          child: Icon(Icons.picture_as_pdf,
                               color: Colors.red),
                         ),
                   title: Text(_name(f),
@@ -348,7 +349,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   trailing: _selecting
                       ? null
                       : PopupMenuButton<String>(
-                          tooltip: 'خيارات',
+                          tooltip: tr('documents_23'),
                           onSelected: (v) {
                             switch (v) {
                               case 'open':
@@ -367,42 +368,42 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                 _delete([f]);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                                 value: 'open',
                                 child: ListTile(
                                     leading: Icon(Icons.visibility_outlined),
-                                    title: Text('عرض'))),
+                                    title: Text(tr('documents_24')))),
                             PopupMenuItem(
                                 value: 'share',
                                 child: ListTile(
                                     leading: Icon(Icons.share),
-                                    title: Text('مشاركة'))),
+                                    title: Text(tr('documents_25')))),
                             PopupMenuItem(
                                 value: 'print',
                                 child: ListTile(
                                     leading: Icon(Icons.print_outlined),
-                                    title: Text('طباعة'))),
+                                    title: Text(tr('documents_26')))),
                             PopupMenuItem(
                                 value: 'rename',
                                 child: ListTile(
                                     leading: Icon(Icons.edit_outlined),
-                                    title: Text('إعادة تسمية'))),
+                                    title: Text(tr('documents_3')))),
                             PopupMenuItem(
                                 value: 'images',
                                 child: ListTile(
                                     leading: Icon(Icons.image_outlined),
-                                    title: Text('مشاركة كصور JPG'))),
+                                    title: Text(tr('documents_27')))),
                             PopupMenuItem(
                                 value: 'select',
                                 child: ListTile(
                                     leading: Icon(Icons.merge_type),
-                                    title: Text('تحديد للدمج'))),
+                                    title: Text(tr('documents_28')))),
                             PopupMenuItem(
                                 value: 'delete',
                                 child: ListTile(
                                     leading: Icon(Icons.delete_outline),
-                                    title: Text('حذف'))),
+                                    title: Text(tr('annotate_14')))),
                           ],
                         ),
                 ),

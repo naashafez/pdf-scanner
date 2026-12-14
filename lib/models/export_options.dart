@@ -1,26 +1,27 @@
-/// جودة/حجم ملف PDF
+
+import '../l10n/i18n.dart';/// جودة/حجم ملف PDF
 enum ExportQuality { small, balanced, high }
 
 extension ExportQualityInfo on ExportQuality {
   String get label {
     switch (this) {
       case ExportQuality.small:
-        return 'صغير';
+        return tr('export_options_1');
       case ExportQuality.balanced:
-        return 'متوازن';
+        return tr('export_options_2');
       case ExportQuality.high:
-        return 'عالي';
+        return tr('export_options_3');
     }
   }
 
   String get hint {
     switch (this) {
       case ExportQuality.small:
-        return 'أصغر حجم — مناسب للواتساب والإيميل';
+        return tr('export_options_4');
       case ExportQuality.balanced:
-        return 'جودة جيدة وحجم معقول';
+        return tr('export_options_5');
       case ExportQuality.high:
-        return 'أعلى جودة — مناسب للطباعة';
+        return tr('export_options_6');
     }
   }
 
@@ -59,7 +60,7 @@ extension PageSizeOptionLabel on PageSizeOption {
       case PageSizeOption.letter:
         return 'Letter';
       case PageSizeOption.fit:
-        return 'مثل الصورة';
+        return tr('export_options_7');
     }
   }
 }

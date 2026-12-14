@@ -69,7 +69,7 @@ class ImageProcessor {
 void _run(_Job job) {
   final decoded = img.decodeImage(File(job.input).readAsBytesSync());
   if (decoded == null) {
-    throw const FormatException('تعذّرت قراءة الصورة');
+    throw const FormatException('Cannot read image');
   }
 
   // تطبيق اتجاه الكاميرا (EXIF) وتوحيد الصيغة إلى RGB
@@ -240,7 +240,7 @@ void _composeIdCard(List<String> args) {
 
   img.Image load(String path) {
     final decoded = img.decodeImage(File(path).readAsBytesSync());
-    if (decoded == null) throw const FormatException('تعذّرت قراءة صورة البطاقة');
+    if (decoded == null) throw const FormatException('Cannot read card image');
     var im = img.bakeOrientation(decoded);
     if (im.numChannels != 3 || im.format != img.Format.uint8 || im.hasPalette) {
       im = im.convert(format: img.Format.uint8, numChannels: 3);

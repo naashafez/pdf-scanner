@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/export_options.dart';
+import '../l10n/i18n.dart';
 
 /// نافذة خيارات الحفظ: الاسم، الجودة، مقاس الصفحة، قابلية البحث
 Future<ExportOptions?> showExportSheet(
@@ -51,19 +52,19 @@ class _ExportSheetState extends State<_ExportSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('حفظ كملف PDF', style: text.titleLarge),
-              const SizedBox(height: 16),
+              Text(tr('export_sheet_1'), style: text.titleLarge),
+              SizedBox(height: 16),
               TextField(
                 controller: _name,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الملف',
+                decoration: InputDecoration(
+                  labelText: tr('export_sheet_2'),
                   suffixText: '.pdf',
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 20),
-              Text('الجودة والحجم', style: text.labelLarge),
-              const SizedBox(height: 8),
+              SizedBox(height: 20),
+              Text(tr('export_sheet_3'), style: text.labelLarge),
+              SizedBox(height: 8),
               SegmentedButton<ExportQuality>(
                 segments: [
                   for (final q in ExportQuality.values)
@@ -72,11 +73,11 @@ class _ExportSheetState extends State<_ExportSheet> {
                 selected: {_quality},
                 onSelectionChanged: (s) => setState(() => _quality = s.first),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(_quality.hint, style: text.bodySmall),
-              const SizedBox(height: 20),
-              Text('مقاس الصفحة', style: text.labelLarge),
-              const SizedBox(height: 8),
+              SizedBox(height: 20),
+              Text(tr('export_sheet_4'), style: text.labelLarge),
+              SizedBox(height: 8),
               SegmentedButton<PageSizeOption>(
                 segments: [
                   for (final p in PageSizeOption.values)
@@ -85,21 +86,21 @@ class _ExportSheetState extends State<_ExportSheet> {
                 selected: {_size},
                 onSelectionChanged: (s) => setState(() => _size = s.first),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _searchable,
                 onChanged: (v) => setState(() => _searchable = v),
-                title: const Text('ملف قابل للبحث والنسخ'),
-                subtitle: const Text(
-                    'يضيف نصاً مخفياً للكتابة الإنجليزية فيمكن البحث فيها ونسخها من الملف'),
+                title: Text(tr('export_sheet_5')),
+                subtitle: Text(
+                    tr('export_sheet_6')),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               FilledButton.icon(
                 style:
-                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                icon: const Icon(Icons.picture_as_pdf),
-                label: const Text('حفظ'),
+                    FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
+                icon: Icon(Icons.picture_as_pdf),
+                label: Text(tr('annotate_12')),
                 onPressed: () => Navigator.pop(
                   context,
                   ExportOptions(

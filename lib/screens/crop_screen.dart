@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+import '../l10n/i18n.dart';
 
 /// شاشة قص وتدوير صورة: أزرار تدوير + سحب زوايا الورقة الأربع
 /// تعيد مسار الصورة الناتجة، أو null إذا تخطّى المستخدم الصورة.
@@ -34,7 +35,7 @@ class _CropScreenState extends State<CropScreen> {
   /// [أعلى يسار، أعلى يمين، أسفل يمين، أسفل يسار]
   List<Offset> _corners = _fullCorners();
 
-  static List<Offset> _fullCorners() => const [
+  static List<Offset> _fullCorners() => [
         Offset(0.03, 0.03),
         Offset(0.97, 0.03),
         Offset(0.97, 0.97),
@@ -94,7 +95,7 @@ class _CropScreenState extends State<CropScreen> {
       if (!mounted) return;
       setState(() => _working = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('تعذّر القص: $e')));
+          .showSnackBar(SnackBar(content: Text(tr('crop_1', {'p0': e}))));
     }
   }
 
@@ -105,16 +106,16 @@ class _CropScreenState extends State<CropScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        leading: const BackButton(),
+        leading: BackButton(),
         title: Text(widget.total > 1
-            ? 'قص الصورة ${widget.index} من ${widget.total}'
-            : 'قص الصورة'),
-        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 18),
+            ? tr('crop_2', {'p0': widget.index, 'p1': widget.total})
+            : tr('crop_3')),
+        titleTextStyle: TextStyle(color: Colors.white, fontSize: 18),
         actions: [
           if (widget.total > 1)
             TextButton(
               onPressed: _working ? null : () => Navigator.of(context).pop(null),
-              child: const Text('تخطي', style: TextStyle(color: Colors.white70)),
+              child: Text(tr('crop_4'), style: TextStyle(color: Colors.white70)),
             ),
         ],
       ),
@@ -122,9 +123,9 @@ class _CropScreenState extends State<CropScreen> {
         children: [
           Expanded(
             child: _size == null
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(child: CircularProgressIndicator())
                 : Padding(
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.all(20),
                     child: _buildEditor(),
                   ),
           ),
@@ -201,14 +202,14 @@ class _CropScreenState extends State<CropScreen> {
             onTap: _working ? null : onTap,
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: EdgeInsets.symmetric(vertical: 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(icon, color: Colors.white, size: 30),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(label,
-                      style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      style: TextStyle(color: Colors.white, fontSize: 12)),
                 ],
               ),
             ),
@@ -218,31 +219,31 @@ class _CropScreenState extends State<CropScreen> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        padding: EdgeInsets.fromLTRB(12, 4, 12, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 8),
-              child: Text('اسحب الدوائر الأربع إلى زوايا الورقة',
+              child: Text(tr('crop_5'),
                   style: TextStyle(color: Colors.white60, fontSize: 12)),
             ),
             Row(
               children: [
-                tool(Icons.rotate_left, 'تدوير لليسار', () => _rotate(false)),
-                tool(Icons.rotate_right, 'تدوير لليمين', () => _rotate(true)),
-                tool(Icons.crop_free, 'كامل الصورة',
+                tool(Icons.rotate_left, tr('crop_6'), () => _rotate(false)),
+                tool(Icons.rotate_right, tr('crop_7'), () => _rotate(true)),
+                tool(Icons.crop_free, tr('crop_8'),
                     () => setState(() => _corners = _fullCorners())),
                 Expanded(
                   child: Center(
                     child: FloatingActionButton(
                       onPressed: _working ? null : _done,
                       child: _working
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(strokeWidth: 2.5))
-                          : const Icon(Icons.check, size: 30),
+                          : Icon(Icons.check, size: 30),
                     ),
                   ),
                 ),
@@ -293,7 +294,7 @@ class _CropArgs {
 
 void _cropJob(_CropArgs a) {
   final decoded = img.decodeImage(File(a.input).readAsBytesSync());
-  if (decoded == null) throw const FormatException('تعذّرت قراءة الصورة');
+  if (decoded == null) throw FormatException('Cannot read image');
   var im = img.bakeOrientation(decoded);
   if (im.numChannels != 3 || im.format != img.Format.uint8 || im.hasPalette) {
     im = im.convert(format: img.Format.uint8, numChannels: 3);
@@ -308,7 +309,7 @@ void _cropJob(_CropArgs a) {
   // أبعاد الناتج = متوسط أطوال الأضلاع المتقابلة
   final outW = (((tr - tl).distance + (br - bl).distance) / 2).round();
   final outH = (((bl - tl).distance + (br - tr).distance) / 2).round();
-  if (outW < 10 || outH < 10) throw const FormatException('منطقة القص صغيرة جداً');
+  if (outW < 10 || outH < 10) throw FormatException('Crop area too small');
 
   final out = img.copyRectify(
     im,

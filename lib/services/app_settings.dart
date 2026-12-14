@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/i18n.dart';
 import '../models/export_options.dart';
 import '../models/scan_page.dart';
 import 'ocr_service.dart';
@@ -22,6 +23,12 @@ class AppSettings extends ChangeNotifier {
   /// مسار التوقيع المحفوظ (صورة PNG شفافة)
   String? signaturePath;
 
+  /// لغة الواجهة (null = لغة الجهاز)
+  String? languageCode;
+
+  /// القسم المفتوح في الشريط السفلي (يُحفظ عند تغيير اللغة)
+  int currentTab = 0;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -39,6 +46,7 @@ class AppSettings extends ChangeNotifier {
       ocrEngine = pick(OcrEngine.values, 'ocrEngine', OcrEngine.arabic);
       searchable = p.getBool('searchable') ?? true;
       signaturePath = p.getString('signaturePath');
+      languageCode = p.getString('language');
     } catch (_) {
       // في حال فشل القراءة نستخدم القيم الافتراضية
     }
@@ -77,6 +85,17 @@ class AppSettings extends ChangeNotifier {
       this.ocrEngine = ocrEngine;
       p?.setInt('ocrEngine', ocrEngine.index);
     }
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String? code) async {
+    languageCode = code;
+    if (code == null) {
+      await _prefs?.remove('language');
+    } else {
+      await _prefs?.setString('language', code);
+    }
+    await I18n.load(I18n.resolve(code));
     notifyListeners();
   }
 

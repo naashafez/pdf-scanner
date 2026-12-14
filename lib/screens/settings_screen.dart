@@ -7,6 +7,7 @@ import '../models/scan_page.dart';
 import '../services/app_settings.dart';
 import '../services/ocr_service.dart';
 import 'signature_pad_screen.dart';
+import '../l10n/i18n.dart';
 
 /// شاشة الإعدادات
 class SettingsScreen extends StatelessWidget {
@@ -16,63 +17,74 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppSettings.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
+      appBar: AppBar(title: Text(tr('main_shell_7'))),
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24),
           children: [
-            const _Header('المظهر'),
+            _Header(tr('settings_lang')),
+            _Choice<String>(
+              icon: Icons.language,
+              title: tr('settings_lang'),
+              value: s.languageCode ?? '',
+              options: {
+                '': tr('settings_lang_system'),
+                ...kLanguages,
+              },
+              onChanged: (v) => s.setLanguage(v.isEmpty ? null : v),
+            ),
+            _Header(tr('settings_1')),
             _Choice<ThemeMode>(
               icon: Icons.brightness_6_outlined,
-              title: 'الوضع',
+              title: tr('settings_2'),
               value: s.themeMode,
-              options: const {
-                ThemeMode.system: 'تلقائي',
-                ThemeMode.light: 'فاتح',
-                ThemeMode.dark: 'داكن',
+              options: {
+                ThemeMode.system: tr('settings_3'),
+                ThemeMode.light: tr('settings_4'),
+                ThemeMode.dark: tr('settings_5'),
               },
               onChanged: (v) => s.update(themeMode: v),
             ),
-            const _Header('المسح'),
+            _Header(tr('main_shell_5')),
             _Choice<PageFilter>(
               icon: Icons.auto_fix_high_outlined,
-              title: 'تصحيح الألوان الافتراضي للصفحات الجديدة',
+              title: tr('settings_6'),
               value: s.defaultFilter,
               options: {for (final f in PageFilter.values) f: f.label},
               onChanged: (v) => s.update(defaultFilter: v),
             ),
-            const _Header('الحفظ كـ PDF'),
+            _Header(tr('help_8')),
             _Choice<ExportQuality>(
               icon: Icons.high_quality_outlined,
-              title: 'الجودة الافتراضية',
+              title: tr('settings_7'),
               value: s.exportQuality,
               options: {for (final q in ExportQuality.values) q: q.label},
               onChanged: (v) => s.update(exportQuality: v),
             ),
             _Choice<PageSizeOption>(
               icon: Icons.crop_portrait,
-              title: 'مقاس الصفحة الافتراضي',
+              title: tr('settings_8'),
               value: s.pageSize,
               options: {for (final p in PageSizeOption.values) p: p.label},
               onChanged: (v) => s.update(pageSize: v),
             ),
             SwitchListTile(
-              secondary: const Icon(Icons.manage_search),
-              title: const Text('ملف قابل للبحث والنسخ'),
-              subtitle: const Text('للكتابة الإنجليزية'),
+              secondary: Icon(Icons.manage_search),
+              title: Text(tr('export_sheet_5')),
+              subtitle: Text(tr('settings_9')),
               value: s.searchable,
               onChanged: (v) => s.update(searchable: v),
             ),
-            const _Header('استخراج النص'),
+            _Header(tr('help_15')),
             _Choice<OcrEngine>(
               icon: Icons.translate,
-              title: 'اللغة الافتراضية',
+              title: tr('settings_10'),
               value: s.ocrEngine,
               options: {for (final e in OcrEngine.values) e: e.label},
               onChanged: (v) => s.update(ocrEngine: v),
             ),
-            const _Header('التوقيع'),
+            _Header(tr('settings_11')),
             _SignatureTile(settings: s),
           ],
         ),
@@ -88,7 +100,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      padding: EdgeInsets.fromLTRB(16, 20, 16, 4),
       child: Text(
         text,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -122,7 +134,7 @@ class _Choice<T> extends StatelessWidget {
       leading: Icon(icon),
       title: Text(title),
       subtitle: Text(options[value] ?? ''),
-      trailing: const Icon(Icons.chevron_left),
+      trailing: Icon(Icons.chevron_right),
       onTap: () async {
         final picked = await showModalBottomSheet<T>(
           context: context,
@@ -132,7 +144,7 @@ class _Choice<T> extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.only(bottom: 8),
                   child: Text(title, style: Theme.of(ctx).textTheme.titleMedium),
                 ),
                 for (final entry in options.entries)
@@ -143,7 +155,7 @@ class _Choice<T> extends StatelessWidget {
                         : Icons.radio_button_unchecked),
                     onTap: () => Navigator.pop(ctx, entry.key),
                   ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
               ],
             ),
           ),
@@ -165,22 +177,22 @@ class _SignatureTile extends StatelessWidget {
     return Column(
       children: [
         ListTile(
-          leading: const Icon(Icons.draw_outlined),
-          title: Text(exists ? 'توقيعي المحفوظ' : 'لا يوجد توقيع محفوظ'),
-          subtitle: const Text('يُستخدم عند إضافة توقيع على الصفحات'),
+          leading: Icon(Icons.draw_outlined),
+          title: Text(exists ? tr('settings_12') : tr('settings_13')),
+          subtitle: Text(tr('settings_14')),
           trailing: TextButton(
             onPressed: () async {
               final newPath = await Navigator.of(context).push<String>(
-                MaterialPageRoute(builder: (_) => const SignaturePadScreen()),
+                MaterialPageRoute(builder: (_) => SignaturePadScreen()),
               );
               if (newPath != null) settings.setSignature(newPath);
             },
-            child: Text(exists ? 'تغيير' : 'إنشاء'),
+            child: Text(exists ? tr('settings_15') : tr('settings_16')),
           ),
         ),
         if (exists)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 Expanded(
@@ -192,13 +204,13 @@ class _SignatureTile extends StatelessWidget {
                       border: Border.all(
                           color: Theme.of(context).colorScheme.outlineVariant),
                     ),
-                    padding: const EdgeInsets.all(8),
+                    padding: EdgeInsets.all(8),
                     child: Image.file(File(path), key: ValueKey(path)),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'حذف التوقيع',
-                  icon: const Icon(Icons.delete_outline),
+                  tooltip: tr('settings_17'),
+                  icon: Icon(Icons.delete_outline),
                   onPressed: () {
                     try {
                       File(path).deleteSync();

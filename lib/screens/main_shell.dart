@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/app_settings.dart';
 import 'documents_screen.dart';
 import 'help_screen.dart';
 import 'home_screen.dart';
+import 'reader_home_screen.dart';
 import 'settings_screen.dart';
+import '../l10n/i18n.dart';
 
 /// الهيكل الرئيسي: شريط تنقل سفلي بين أقسام التطبيق
 class MainShell extends StatefulWidget {
@@ -16,7 +19,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   final _homeKey = GlobalKey<HomeScreenState>();
-  int _index = 0;
+  late int _index = AppSettings.instance.currentTab;
   int _filesVersion = 0;
   bool _askingExit = false;
 
@@ -27,8 +30,9 @@ class _MainShellState extends State<MainShell> {
       return;
     }
     setState(() {
-      if (index == 1) _filesVersion++; // تحديث قائمة الملفات عند فتحها
+      if (index == 2) _filesVersion++; // تحديث قائمة الملفات عند فتحها
       _index = index;
+      AppSettings.instance.currentTab = index;
     });
   }
 
@@ -36,7 +40,7 @@ class _MainShellState extends State<MainShell> {
   /// قسم آخر ← المسح، المستند ← الشاشة الرئيسية، الرئيسية ← سؤال قبل الخروج
   Future<void> _handleBack() async {
     if (_index != 0) {
-      setState(() => _index = 0);
+      setState(() => _index = AppSettings.instance.currentTab = 0);
       return;
     }
     if (_homeKey.currentState?.handleBack() ?? false) return;
@@ -46,15 +50,15 @@ class _MainShellState extends State<MainShell> {
     final exit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('الخروج من التطبيق؟'),
-        content: const Text('صفحاتك محفوظة وستجدها عند العودة.'),
+        title: Text(tr('main_shell_1')),
+        content: Text(tr('main_shell_2')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('البقاء')),
+              child: Text(tr('main_shell_3'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('خروج')),
+              child: Text(tr('main_shell_4'))),
         ],
       ),
     );
@@ -73,38 +77,45 @@ class _MainShellState extends State<MainShell> {
         body: IndexedStack(
           index: _index,
           children: [
-            HomeScreen(key: _homeKey, onOpenFiles: () => _goTo(1)),
+            HomeScreen(key: _homeKey, onOpenFiles: () => _goTo(2)),
+            ReaderHomeScreen(),
             DocumentsScreen(
               key: ValueKey(_filesVersion),
-              onStartScan: () => setState(() => _index = 0),
+              onStartScan: () =>
+                  setState(() => _index = AppSettings.instance.currentTab = 0),
             ),
-            const SettingsScreen(),
-            const HelpScreen(),
+            SettingsScreen(),
+            HelpScreen(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: _goTo,
-          destinations: const [
+          destinations: [
             NavigationDestination(
               icon: Icon(Icons.document_scanner_outlined),
               selectedIcon: Icon(Icons.document_scanner),
-              label: 'المسح',
+              label: tr('main_shell_5'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.chrome_reader_mode_outlined),
+              selectedIcon: Icon(Icons.chrome_reader_mode),
+              label: tr('main_shell_6'),
             ),
             NavigationDestination(
               icon: Icon(Icons.folder_outlined),
               selectedIcon: Icon(Icons.folder),
-              label: 'ملفاتي',
+              label: tr('documents_15'),
             ),
             NavigationDestination(
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings),
-              label: 'الإعدادات',
+              label: tr('main_shell_7'),
             ),
             NavigationDestination(
               icon: Icon(Icons.help_outline),
               selectedIcon: Icon(Icons.help),
-              label: 'المساعدة',
+              label: tr('help_21'),
             ),
           ],
         ),

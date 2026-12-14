@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../models/export_options.dart';
 import 'ocr_service.dart';
+import '../l10n/i18n.dart';
 
 /// صفحة جاهزة للتصدير: صورة + (اختياري) أسطر النص لطبقة البحث
 class PdfPageInput {
@@ -55,7 +56,7 @@ class PdfService {
       ];
 
       // طبقة النص المخفية: غير مرئية لكن يمكن البحث فيها ونسخها
-      for (final line in page.lines ?? const <OcrLine>[]) {
+      for (final line in page.lines ?? <OcrLine>[]) {
         final text = _latin1(line.text);
         if (text.trim().isEmpty) continue;
         children.add(
@@ -139,6 +140,6 @@ class PdfService {
   /// يزيل الرموز غير المسموحة في أسماء الملفات
   static String safeName(String input) {
     final cleaned = input.replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
-    return cleaned.isEmpty ? 'مستند' : cleaned;
+    return cleaned.isEmpty ? tr('pdf_1') : cleaned;
   }
 }
