@@ -9,6 +9,7 @@ import '../services/pdf_tools.dart';
 import '../widgets/error_dialog.dart';
 import 'home_screen.dart' show sharePdf;
 import 'pdf_reader_screen.dart';
+import 'sign_pdf_screen.dart';
 import '../l10n/i18n.dart';
 
 /// قسم "ملفاتي": ملفات PDF المحفوظة
@@ -358,6 +359,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                 sharePdf(tileCtx, f);
                               case 'print':
                                 _print(f);
+                              case 'sign':
+                                Navigator.of(context)
+                                    .push(MaterialPageRoute(
+                                        builder: (_) =>
+                                            SignPdfScreen(path: f.path)))
+                                    .then((_) => _load());
                               case 'rename':
                                 _rename(f);
                               case 'images':
@@ -379,6 +386,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                 child: ListTile(
                                     leading: Icon(Icons.share),
                                     title: Text(tr('documents_25')))),
+                            PopupMenuItem(
+                                value: 'sign',
+                                child: ListTile(
+                                    leading: Icon(Icons.draw_outlined),
+                                    title: Text(tr('annotate_17')))),
                             PopupMenuItem(
                                 value: 'print',
                                 child: ListTile(

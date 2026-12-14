@@ -49,6 +49,16 @@ class PdfTools {
     return file;
   }
 
+  /// يحوّل صفحة واحدة (تبدأ من 0) إلى صورة JPG
+  static Future<Uint8List> pageToJpg(Uint8List pdfBytes, int pageIndex,
+      {double dpi = _dpi}) async {
+    await for (final page
+        in Printing.raster(pdfBytes, pages: [pageIndex], dpi: dpi)) {
+      return compute(_toJpg, _RasterJob(page.pixels, page.width, page.height));
+    }
+    throw StateError('page $pageIndex not found');
+  }
+
   /// يحوّل صفحات ملف PDF إلى صور JPG ويعيد مساراتها
   static Future<List<String>> toImages(
     File file, {

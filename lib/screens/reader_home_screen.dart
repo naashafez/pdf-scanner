@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../services/recent_files.dart';
 import '../widgets/error_dialog.dart';
+import 'package:image_picker/image_picker.dart';
 import 'pdf_reader_screen.dart';
+import 'sign_pdf_screen.dart';
 import '../l10n/i18n.dart';
 
 /// قسم "القارئ": فتح أي ملف PDF من الجوال + الملفات الأخيرة
@@ -26,6 +28,59 @@ class ReaderHomeScreen extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         await showErrorDialog(context, title: tr('pdf_reader_17'), error: e);
+      }
+    }
+  }
+
+  /// توقيع ملف: اختيار PDF أو صورة
+  Future<void> _signFile(BuildContext context) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(tr('sign_title'), style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
+              title: Text(tr('sign_pick_pdf')),
+              onTap: () => Navigator.pop(ctx, 'pdf'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(tr('sign_pick_image')),
+              onTap: () => Navigator.pop(ctx, 'image'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    try {
+      if (choice == 'pdf') {
+        const group = XTypeGroup(
+          label: 'PDF',
+          extensions: ['pdf'],
+          mimeTypes: ['application/pdf'],
+          uniformTypeIdentifiers: ['com.adobe.pdf'],
+        );
+        final file = await openFile(acceptedTypeGroups: [group]);
+        if (file == null || !context.mounted) return;
+        final path = await RecentFiles.keepCopy(file.path);
+        if (!context.mounted) return;
+        Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => SignPdfScreen(path: path)));
+      } else {
+        final img = await ImagePicker().pickImage(source: ImageSource.gallery);
+        if (img == null || !context.mounted) return;
+        await signImageFile(context, img.path);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        await showErrorDialog(context, title: tr('sign_open_failed'), error: e);
       }
     }
   }
@@ -90,7 +145,43 @@ class ReaderHomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
+              Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _signFile(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 24,
+                          backgroundColor: scheme.tertiaryContainer,
+                          child: Icon(Icons.draw_outlined,
+                              color: scheme.onTertiaryContainer),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(tr('sign_title'),
+                                  style: text.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 2),
+                              Text(tr('sign_file_desc'),
+                                  style: text.bodySmall),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Card(
                 margin: EdgeInsets.zero,
                 child: Padding(

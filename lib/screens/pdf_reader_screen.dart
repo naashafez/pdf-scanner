@@ -7,7 +7,9 @@ import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/recent_files.dart';
+import '../services/pdf_service.dart';
 import 'home_screen.dart' show sharePdf;
+import 'sign_pdf_screen.dart';
 import '../l10n/i18n.dart';
 
 /// قارئ PDF: تكبير، بحث في النص، تحديد ونسخ، صفحات مصغرة،
@@ -185,6 +187,41 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     await Printing.layoutPdf(onLayout: (_) => bytes, name: _name);
   }
 
+  /// حفظ نسخة من الملف باسم جديد في "ملفاتي"
+  Future<void> _saveAs() async {
+    final bare = _name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
+    final controller = TextEditingController(text: bare);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('sign_save_as')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: tr('sign_new_name'),
+            suffixText: '.pdf',
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(tr('annotate_5'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: Text(tr('annotate_12'))),
+        ],
+      ),
+    );
+    if (name == null) return;
+    final target = await PdfService.uniqueFile(PdfService.safeName(name));
+    await File(widget.path).copy(target.path);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(tr('sign_saved'))));
+  }
+
   void _toggleFullscreen() {
     setState(() => _fullscreen = !_fullscreen);
     SystemChrome.setEnabledSystemUIMode(
@@ -291,6 +328,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               : () => setState(() => _searching = true),
         ),
         IconButton(
+          tooltip: tr('annotate_17'),
+          icon: const Icon(Icons.draw_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => SignPdfScreen(path: widget.path))),
+        ),
+        IconButton(
           tooltip: tr('pdf_reader_13'),
           icon: Icon(Icons.grid_view),
           onPressed: _showThumbnails,
@@ -311,6 +354,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                 sharePdf(context, File(widget.path));
               case 'print':
                 _print();
+              case 'saveas':
+                _saveAs();
             }
           },
           itemBuilder: (_) => [
@@ -334,6 +379,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                 value: 'share',
                 child: ListTile(
                     leading: Icon(Icons.share), title: Text(tr('documents_25')))),
+            PopupMenuItem(
+                value: 'saveas',
+                child: ListTile(
+                    leading: Icon(Icons.save_as_outlined),
+                    title: Text(tr('sign_save_as')))),
             PopupMenuItem(
                 value: 'print',
                 child: ListTile(
