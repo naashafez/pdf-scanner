@@ -25,12 +25,67 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenFiles;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   final List<ScanPage> _pages = [];
   String? _busyMessage;
+
+  /// هل شاشة "المستند الحالي" مفتوحة؟ (وإلا تظهر الشاشة الرئيسية)
+  bool _docOpen = false;
+
+  /// زر الرجوع: من المستند إلى الشاشة الرئيسية. يعيد true إذا تعامل معه.
+  bool handleBack() {
+    if (_docOpen) {
+      goHome();
+      return true;
+    }
+    return false;
+  }
+
+  /// العودة للشاشة الرئيسية (الصفحات تبقى محفوظة)
+  void goHome() {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() => _docOpen = false);
+  }
+
+  void _openDoc() => setState(() => _docOpen = true);
+
+  /// قبل بدء مسح من الشاشة الرئيسية: إن وُجد مستند حالي نسأل
+  /// هل نضيف إليه أم نبدأ مستنداً جديداً. يعيد false عند الإلغاء.
+  Future<bool> _prepareNewScan() async {
+    if (_pages.isEmpty || _docOpen) return true;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.description_outlined, size: 36),
+        title: const Text('لديك مستند حالي'),
+        content: Text('يحتوي المستند الحالي على ${_pages.length} صفحة. ماذا تريد؟'),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, 'add'),
+                  child: const Text('إضافة صفحات إليه')),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx, 'new'),
+                  child: const Text('بدء مستند جديد')),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('إلغاء')),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (choice == null) return false;
+    if (choice == 'new') await _clearAll(confirm: false);
+    return true;
+  }
   int _idCounter = 0;
 
   AppSettings get _settings => AppSettings.instance;
@@ -89,18 +144,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _scanWithCamera() async {
+    if (!await _prepareNewScan()) return;
     final paths = await _runScanner(source: ScannerSource.camera);
     if (paths != null) await _addImages(paths);
   }
 
   /// استيراد من المعرض مع قص يدوي لحواف الورقة
   Future<void> _importFromGallery() async {
+    if (!await _prepareNewScan()) return;
     final paths = await _runScanner(source: ScannerSource.gallery);
     if (paths != null) await _addImages(paths);
   }
 
   /// مسح وجهي بطاقة الهوية في صفحة واحدة
   Future<void> _scanIdCard() async {
+    if (!await _prepareNewScan()) return;
+    if (!mounted) return;
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -151,7 +210,10 @@ class _HomeScreenState extends State<HomeScreen> {
           await ImageProcessor.composeIdCard(front.first, back?.first);
       final page = await _createPage(composed, alreadyImported: true);
       if (!mounted) return;
-      setState(() => _pages.add(page));
+      setState(() {
+        _pages.add(page);
+        _docOpen = true;
+      });
       _persist();
     } catch (e) {
       if (mounted) {
@@ -184,7 +246,10 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         final page = await _createPage(paths[i]);
         if (!mounted) return;
-        setState(() => _pages.add(page));
+        setState(() {
+          _pages.add(page);
+          _docOpen = true;
+        });
         _persist();
       } catch (e) {
         if (mounted) {
@@ -219,7 +284,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _deletePage(ScanPage page) async {
     final index = _pages.indexOf(page);
-    setState(() => _pages.remove(page));
+    setState(() {
+      _pages.remove(page);
+      if (_pages.isEmpty) _docOpen = false;
+    });
     _persist();
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -230,8 +298,10 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'تراجع',
             onPressed: () {
               if (!mounted) return;
-              setState(() =>
-                  _pages.insert(index.clamp(0, _pages.length).toInt(), page));
+              setState(() {
+                _pages.insert(index.clamp(0, _pages.length).toInt(), page);
+                _docOpen = true;
+              });
               _persist();
             },
           ),
@@ -271,7 +341,10 @@ class _HomeScreenState extends State<HomeScreen> {
       if (ok != true) return;
     }
     final old = List<ScanPage>.from(_pages);
-    setState(_pages.clear);
+    setState(() {
+      _pages.clear();
+      _docOpen = false;
+    });
     _persist();
     for (final p in old) {
       await DraftStore.deletePageFiles(p);
@@ -423,6 +496,17 @@ class _HomeScreenState extends State<HomeScreen> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48)),
+                icon: const Icon(Icons.home_outlined),
+                label: const Text('الرجوع للرئيسية'),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  goHome();
+                },
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48)),
                 icon: const Icon(Icons.note_add_outlined),
                 label: const Text('بدء مستند جديد'),
                 onPressed: () {
@@ -454,48 +538,61 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPages = _pages.isNotEmpty;
+    final showDoc = _docOpen && _pages.isNotEmpty;
 
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(
-            title: Text(hasPages ? 'المستند الحالي' : 'ماسح PDF'),
-            actions: [
-              if (hasPages)
-                TextButton.icon(
-                  onPressed: _openOcr,
-                  icon: const Icon(Icons.text_snippet_outlined),
-                  label: const Text('النص'),
-                ),
-              if (hasPages)
-                PopupMenuButton<String>(
-                  tooltip: 'المزيد',
-                  onSelected: (v) {
-                    if (v == 'clear') _clearAll();
-                    if (v == 'id') _scanIdCard();
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'id',
-                      child: ListTile(
-                        leading: Icon(Icons.badge_outlined),
-                        title: Text('إضافة بطاقة هوية'),
-                      ),
+          appBar: showDoc
+              ? AppBar(
+                  leading: IconButton(
+                    tooltip: 'الرئيسية',
+                    icon: const BackButtonIcon(),
+                    onPressed: goHome,
+                  ),
+                  title: const Text('المستند الحالي'),
+                  actions: [
+                    TextButton.icon(
+                      onPressed: _openOcr,
+                      icon: const Icon(Icons.text_snippet_outlined),
+                      label: const Text('النص'),
                     ),
-                    PopupMenuItem(
-                      value: 'clear',
-                      child: ListTile(
-                        leading: Icon(Icons.delete_sweep_outlined),
-                        title: Text('مستند جديد (حذف الصفحات)'),
-                      ),
+                    PopupMenuButton<String>(
+                      tooltip: 'المزيد',
+                      onSelected: (v) {
+                        if (v == 'clear') _clearAll();
+                        if (v == 'id') _scanIdCard();
+                        if (v == 'home') goHome();
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'id',
+                          child: ListTile(
+                            leading: Icon(Icons.badge_outlined),
+                            title: Text('إضافة بطاقة هوية'),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'home',
+                          child: ListTile(
+                            leading: Icon(Icons.home_outlined),
+                            title: Text('الرجوع للرئيسية'),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'clear',
+                          child: ListTile(
+                            leading: Icon(Icons.delete_sweep_outlined),
+                            title: Text('مستند جديد (حذف الصفحات)'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
-            ],
-          ),
-          body: hasPages ? _buildPageList() : _buildEmptyState(),
-          bottomNavigationBar: hasPages ? _buildActionBar() : null,
+                )
+              : AppBar(title: const Text('ماسح PDF')),
+          body: showDoc ? _buildPageList() : _buildEmptyState(),
+          bottomNavigationBar: showDoc ? _buildActionBar() : null,
         ),
         if (_busyMessage != null) _buildBusyOverlay(_busyMessage!),
       ],
@@ -505,35 +602,42 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildActionBar() {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Row(
           children: [
             Expanded(
+              flex: 4,
               child: FilledButton.tonalIcon(
-                style:
-                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 onPressed: _scanWithCamera,
-                icon: const Icon(Icons.add_a_photo_outlined),
-                label: const Text('إضافة'),
+                icon: const Icon(Icons.add_a_photo_outlined, size: 20),
+                label: const Text('صفحة',
+                    maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
               ),
             ),
             const SizedBox(width: 8),
             IconButton.outlined(
               tooltip: 'من المعرض',
-              iconSize: 24,
-              padding: const EdgeInsets.all(13),
+              iconSize: 22,
+              padding: const EdgeInsets.all(14),
               onPressed: _importFromGallery,
               icon: const Icon(Icons.photo_library_outlined),
             ),
             const SizedBox(width: 8),
             Expanded(
-              flex: 2,
+              flex: 5,
               child: FilledButton.icon(
-                style:
-                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 onPressed: _exportPdf,
-                icon: const Icon(Icons.picture_as_pdf),
-                label: const Text('حفظ PDF'),
+                icon: const Icon(Icons.picture_as_pdf, size: 20),
+                label: const Text('حفظ PDF',
+                    maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
               ),
             ),
           ],
@@ -588,6 +692,49 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+        if (_pages.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _openDoc,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 48,
+                        height: 64,
+                        child: Image.file(
+                          File(_pages.first.displayPath),
+                          fit: BoxFit.cover,
+                          cacheWidth: 150,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('متابعة المستند الحالي',
+                              style: text.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          Text('${_pages.length} صفحة',
+                              style: text.bodySmall),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Text('خيارات أخرى', style: text.titleMedium),
         const SizedBox(height: 10),
