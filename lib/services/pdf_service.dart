@@ -88,6 +88,13 @@ class PdfService {
       );
     }
 
+    final file = await uniqueFile(name);
+    await file.writeAsBytes(await doc.save());
+    return file;
+  }
+
+  /// مسار ملف جديد باسم غير مستخدم
+  static Future<File> uniqueFile(String name) async {
     final dir = await outputDir();
     var file = File('${dir.path}/$name.pdf');
     var i = 2;
@@ -95,7 +102,6 @@ class PdfService {
       file = File('${dir.path}/$name ($i).pdf');
       i++;
     }
-    await file.writeAsBytes(await doc.save());
     return file;
   }
 

@@ -2,19 +2,21 @@ import 'dart:io';
 
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/export_options.dart';
 import '../models/scan_page.dart';
+import '../services/annotation_baker.dart';
+import '../services/app_settings.dart';
 import '../services/draft_store.dart';
 import '../services/image_processor.dart';
 import '../services/ocr_service.dart';
 import '../services/pdf_service.dart';
+import '../widgets/error_dialog.dart';
+import 'annotate_screen.dart';
 import 'edit_page_screen.dart';
 import 'export_sheet.dart';
 import 'ocr_screen.dart';
-import '../widgets/error_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onOpenFiles});
@@ -30,9 +32,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<ScanPage> _pages = [];
   String? _busyMessage;
   int _idCounter = 0;
-  ExportQuality _lastQuality = ExportQuality.balanced;
-  PageSizeOption _lastPageSize = PageSizeOption.a4;
-  bool _lastSearchable = true;
+
+  AppSettings get _settings => AppSettings.instance;
 
   @override
   void initState() {
@@ -51,53 +52,129 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _persist() => DraftStore.save(_pages);
 
-  // ───────────── إضافة الصفحات ─────────────
+  // ───────────── المسح ─────────────
 
-  Future<void> _scanWithCamera() async {
-    List<String>? paths;
+  /// يفتح الماسح ويعيد مسارات الصور (أو null عند الإلغاء/الخطأ)
+  Future<List<String>?> _runScanner({
+    required ScannerSource source,
+    int pages = 100,
+  }) async {
     try {
       final result = await CunningDocumentScanner.scanDocuments(
-        noOfPages: 100,
-        scannerSource: ScannerSource.camera,
+        noOfPages: pages,
+        scannerSource: source,
       );
-      paths = result?.images;
+      final images = result?.images;
+      return (images == null || images.isEmpty) ? null : images;
     } on CunningDocumentScannerException catch (e) {
-      if (!mounted) return;
+      if (!mounted) return null;
       if (e.code == 'permission_denied') {
         await showErrorDialog(context,
-            title: 'لا يوجد إذن للكاميرا',
+            title: 'لا يوجد إذن',
             message:
-                'اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال ← التطبيقات ← ماسح PDF ← الأذونات.');
+                'اسمح للتطبيق باستخدام الكاميرا/الصور من إعدادات الجوال ← التطبيقات ← ماسح PDF ← الأذونات.');
       } else {
         await showErrorDialog(context,
             title: 'تعذّر فتح الماسح',
-            message:
-                'جرّب مرة أخرى. إذا تكرر الخطأ استخدم زر المعرض لاستيراد صورة.',
-            error: e.message);
+            message: 'جرّب مرة أخرى.',
+            error: '${e.code}: ${e.message}');
       }
-      return;
-    } catch (e) {
-      if (!mounted) return;
-      await showErrorDialog(context,
-          title: 'تعذّر فتح الماسح',
-          message: 'جرّب مرة أخرى. إذا تكرر الخطأ استخدم زر المعرض لاستيراد صورة.',
-          error: e);
-      return;
-    }
-    if (paths == null || paths.isEmpty) return;
-    await _addImages(paths);
-  }
-
-  Future<void> _importFromGallery() async {
-    try {
-      final files = await ImagePicker().pickMultiImage();
-      if (files.isEmpty) return;
-      await _addImages(files.map((f) => f.path).toList());
     } catch (e) {
       if (mounted) {
-        await showErrorDialog(context, title: 'تعذّر استيراد الصور', error: e);
+        await showErrorDialog(context,
+            title: 'تعذّر فتح الماسح', message: 'جرّب مرة أخرى.', error: e);
       }
     }
+    return null;
+  }
+
+  Future<void> _scanWithCamera() async {
+    final paths = await _runScanner(source: ScannerSource.camera);
+    if (paths != null) await _addImages(paths);
+  }
+
+  /// استيراد من المعرض مع قص يدوي لحواف الورقة
+  Future<void> _importFromGallery() async {
+    final paths = await _runScanner(source: ScannerSource.gallery);
+    if (paths != null) await _addImages(paths);
+  }
+
+  /// مسح وجهي بطاقة الهوية في صفحة واحدة
+  Future<void> _scanIdCard() async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.badge_outlined, size: 40),
+        title: const Text('مسح بطاقة'),
+        content: const Text(
+            'صوّر الوجه الأمامي للبطاقة أولاً، ثم الوجه الخلفي. سيُجمع الوجهان في صفحة واحدة بالمقاس الحقيقي للبطاقة، جاهزة للطباعة.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ابدأ')),
+        ],
+      ),
+    );
+    if (go != true) return;
+
+    final front = await _runScanner(source: ScannerSource.camera, pages: 1);
+    if (front == null || !mounted) return;
+
+    final wantBack = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.flip_outlined, size: 40),
+        title: const Text('الوجه الخلفي'),
+        content: const Text('اقلب البطاقة وصوّر الوجه الخلفي.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('وجه واحد فقط')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('تصوير الخلفي')),
+        ],
+      ),
+    );
+    List<String>? back;
+    if (wantBack == true) {
+      back = await _runScanner(source: ScannerSource.camera, pages: 1);
+    }
+
+    setState(() => _busyMessage = 'جارٍ تجهيز صفحة البطاقة…');
+    try {
+      final composed =
+          await ImageProcessor.composeIdCard(front.first, back?.first);
+      final page = await _createPage(composed, alreadyImported: true);
+      if (!mounted) return;
+      setState(() => _pages.add(page));
+      _persist();
+    } catch (e) {
+      if (mounted) {
+        await showErrorDialog(context, title: 'تعذّر تجهيز البطاقة', error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _busyMessage = null);
+    }
+  }
+
+  Future<ScanPage> _createPage(String source, {bool alreadyImported = false}) async {
+    final id = 'p${DateTime.now().microsecondsSinceEpoch}_${_idCounter++}';
+    final original =
+        alreadyImported ? source : await DraftStore.importOriginal(source, id);
+    final filter = _settings.defaultFilter;
+    final rendered = await ImageProcessor.render(original, filter: filter);
+    return ScanPage(
+      id: id,
+      originalPath: original,
+      displayPath: rendered,
+      basePath: rendered,
+      filter: filter,
+    );
   }
 
   Future<void> _addImages(List<String> paths) async {
@@ -105,22 +182,13 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() =>
           _busyMessage = 'جارٍ تحسين الصفحة ${i + 1} من ${paths.length}…');
       try {
-        final id = 'p${DateTime.now().microsecondsSinceEpoch}_${_idCounter++}';
-        final original = await DraftStore.importOriginal(paths[i], id);
-        final page = ScanPage(
-          id: id,
-          originalPath: original,
-          displayPath: original,
-        );
-        page.displayPath =
-            await ImageProcessor.render(page.originalPath, filter: page.filter);
+        final page = await _createPage(paths[i]);
         if (!mounted) return;
         setState(() => _pages.add(page));
         _persist();
       } catch (e) {
         if (mounted) {
-          await showErrorDialog(context,
-              title: 'تعذّرت معالجة صورة', error: e);
+          await showErrorDialog(context, title: 'تعذّرت معالجة صورة', error: e);
         }
       }
     }
@@ -132,6 +200,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _editPage(ScanPage page) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => EditPageScreen(page: page)),
+    );
+    if (changed == true && mounted) {
+      setState(() {});
+      _persist();
+    }
+  }
+
+  Future<void> _annotatePage(ScanPage page) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AnnotateScreen(page: page)),
     );
     if (changed == true && mounted) {
       setState(() {});
@@ -211,15 +289,17 @@ class _HomeScreenState extends State<HomeScreen> {
       initial: ExportOptions(
         fileName:
             'مستند ${now.year}-${two(now.month)}-${two(now.day)} ${two(now.hour)}-${two(now.minute)}',
-        quality: _lastQuality,
-        pageSize: _lastPageSize,
-        searchable: _lastSearchable,
+        quality: _settings.exportQuality,
+        pageSize: _settings.pageSize,
+        searchable: _settings.searchable,
       ),
     );
     if (options == null || !mounted) return;
-    _lastQuality = options.quality;
-    _lastPageSize = options.pageSize;
-    _lastSearchable = options.searchable;
+    _settings.update(
+      exportQuality: options.quality,
+      pageSize: options.pageSize,
+      searchable: options.searchable,
+    );
 
     final pages = List<ScanPage>.from(_pages);
     final tempFiles = <String>[];
@@ -234,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         setState(() =>
             _busyMessage = 'تجهيز الصفحة ${i + 1} من ${pages.length}…');
-        final path = await ImageProcessor.render(
+        var path = await ImageProcessor.render(
           p.originalPath,
           filter: p.filter,
           quarterTurns: p.quarterTurns,
@@ -243,6 +323,11 @@ class _HomeScreenState extends State<HomeScreen> {
           jpegQuality: options.quality.jpegQuality,
         );
         tempFiles.add(path);
+        if (p.annotations.isNotEmpty) {
+          path = await AnnotationBaker.bake(path, p.annotations,
+              jpegQuality: options.quality.jpegQuality);
+          tempFiles.add(path);
+        }
         images.add(path);
       }
 
@@ -279,8 +364,8 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _busyMessage = null);
       await _showSavedSheet(file);
     } catch (e) {
-      if (mounted) setState(() => _busyMessage = null);
       if (mounted) {
+        setState(() => _busyMessage = null);
         await showErrorDialog(context, title: 'تعذّر إنشاء الملف', error: e);
       }
     } finally {
@@ -308,8 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const Icon(Icons.check_circle, size: 56, color: Colors.green),
               const SizedBox(height: 8),
-              Text('تم حفظ الملف',
-                  style: Theme.of(ctx).textTheme.titleLarge),
+              Text('تم حفظ الملف', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 4),
               Text('${_pages.length} صفحة • $sizeText'),
               const SizedBox(height: 20),
@@ -376,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Scaffold(
           appBar: AppBar(
-            title: const Text('ماسح PDF'),
+            title: Text(hasPages ? 'المستند الحالي' : 'ماسح PDF'),
             actions: [
               if (hasPages)
                 TextButton.icon(
@@ -389,8 +473,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   tooltip: 'المزيد',
                   onSelected: (v) {
                     if (v == 'clear') _clearAll();
+                    if (v == 'id') _scanIdCard();
                   },
                   itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'id',
+                      child: ListTile(
+                        leading: Icon(Icons.badge_outlined),
+                        title: Text('إضافة بطاقة هوية'),
+                      ),
+                    ),
                     PopupMenuItem(
                       value: 'clear',
                       child: ListTile(
@@ -403,68 +495,46 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           body: hasPages ? _buildPageList() : _buildEmptyState(),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52)),
-                      onPressed: _scanWithCamera,
-                      icon: const Icon(Icons.document_scanner_outlined),
-                      label: Text(hasPages ? 'إضافة صفحات' : 'مسح بالكاميرا'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.outlined(
-                    tooltip: 'من المعرض',
-                    iconSize: 26,
-                    padding: const EdgeInsets.all(12),
-                    onPressed: _importFromGallery,
-                    icon: const Icon(Icons.photo_library_outlined),
-                  ),
-                  if (hasPages) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52)),
-                        onPressed: _exportPdf,
-                        icon: const Icon(Icons.picture_as_pdf),
-                        label: const Text('حفظ PDF'),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+          bottomNavigationBar: hasPages ? _buildActionBar() : null,
         ),
         if (_busyMessage != null) _buildBusyOverlay(_busyMessage!),
       ],
     );
   }
 
-  Widget _buildEmptyState() {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
+  Widget _buildActionBar() {
+    return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(
           children: [
-            Icon(Icons.document_scanner_outlined,
-                size: 96, color: scheme.primary),
-            const SizedBox(height: 16),
-            Text('ابدأ بمسح مستند',
-                style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(
-              'صوّر صفحة أو أكثر، وسيتم تحديد حواف الورقة وتصحيح الزاوية والألوان تلقائياً، ثم احفظها كملف PDF واحد.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: scheme.onSurfaceVariant),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                style:
+                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: _scanWithCamera,
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: const Text('إضافة'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.outlined(
+              tooltip: 'من المعرض',
+              iconSize: 24,
+              padding: const EdgeInsets.all(13),
+              onPressed: _importFromGallery,
+              icon: const Icon(Icons.photo_library_outlined),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 2,
+              child: FilledButton.icon(
+                style:
+                    FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: _exportPdf,
+                icon: const Icon(Icons.picture_as_pdf),
+                label: const Text('حفظ PDF'),
+              ),
             ),
           ],
         ),
@@ -472,16 +542,91 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildEmptyState() {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        // بطاقة ترحيب
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [scheme.primary, scheme.tertiary],
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.document_scanner_outlined,
+                  size: 44, color: scheme.onPrimary),
+              const SizedBox(height: 12),
+              Text('حوّل أوراقك إلى PDF',
+                  style: text.headlineSmall?.copyWith(
+                      color: scheme.onPrimary, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(
+                'تحديد تلقائي للحواف، تصحيح الألوان والميل، وعدة صفحات في ملف واحد — بدون علامة مائية.',
+                style: text.bodyMedium?.copyWith(
+                    color: scheme.onPrimary.withValues(alpha: 0.9), height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.onPrimary,
+                  foregroundColor: scheme.primary,
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: _scanWithCamera,
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: const Text('مسح مستند بالكاميرا'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text('خيارات أخرى', style: text.titleMedium),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.badge_outlined,
+                title: 'بطاقة هوية',
+                subtitle: 'الوجهان في صفحة',
+                onTap: _scanIdCard,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.photo_library_outlined,
+                title: 'من المعرض',
+                subtitle: 'مع قص الحواف',
+                onTap: _importFromGallery,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildPageList() {
+    final scheme = Theme.of(context).colorScheme;
     return ReorderableListView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
       itemCount: _pages.length,
       onReorder: _reorder,
       buildDefaultDragHandles: false,
       header: Padding(
-        padding: const EdgeInsets.only(bottom: 8, right: 4, left: 4),
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
         child: Text(
-          '${_pages.length} صفحة — اسحب ☰ لتغيير الترتيب، واضغط على الصفحة لتعديلها',
+          '${_pages.length} صفحة • اسحب ☰ لتغيير الترتيب',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
@@ -493,48 +638,90 @@ class _HomeScreenState extends State<HomeScreen> {
           margin: const EdgeInsets.symmetric(vertical: 6),
           child: InkWell(
             onTap: () => _editPage(page),
-            child: SizedBox(
-              height: 120,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
               child: Row(
                 children: [
-                  AspectRatio(
-                    aspectRatio: 0.75,
-                    child: Image.file(
-                      File(page.displayPath),
-                      key: ValueKey(page.displayPath),
-                      fit: BoxFit.cover,
-                      cacheWidth: 300,
-                    ),
+                  // صورة مصغرة مع رقم الصفحة
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 84,
+                          height: 112,
+                          child: Image.file(
+                            File(page.displayPath),
+                            key: ValueKey(page.displayPath),
+                            fit: BoxFit.cover,
+                            cacheWidth: 300,
+                          ),
+                        ),
+                      ),
+                      PositionedDirectional(
+                        top: 4,
+                        start: 4,
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: scheme.primary,
+                          child: Text('${index + 1}',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onPrimary,
+                                  fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('صفحة ${index + 1}',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(page.filter.label,
-                            style: Theme.of(context).textTheme.bodySmall),
+                        Row(
+                          children: [
+                            Text('صفحة ${index + 1}',
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const Spacer(),
+                            ReorderableDragStartListener(
+                              index: index,
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(Icons.drag_handle),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          page.filter.label +
+                              (page.annotations.isNotEmpty
+                                  ? ' • ${page.annotations.length} توقيع/نص'
+                                  : ''),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 4,
+                          children: [
+                            _PageButton(
+                              icon: Icons.tune,
+                              label: 'تعديل',
+                              onTap: () => _editPage(page),
+                            ),
+                            _PageButton(
+                              icon: Icons.draw_outlined,
+                              label: 'توقيع',
+                              onTap: () => _annotatePage(page),
+                            ),
+                            _PageButton(
+                              icon: Icons.delete_outline,
+                              label: 'حذف',
+                              color: scheme.error,
+                              onTap: () => _deletePage(page),
+                            ),
+                          ],
+                        ),
                       ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'تعديل',
-                    icon: const Icon(Icons.tune),
-                    onPressed: () => _editPage(page),
-                  ),
-                  IconButton(
-                    tooltip: 'حذف',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _deletePage(page),
-                  ),
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Icon(Icons.drag_handle),
                     ),
                   ),
                 ],
@@ -566,6 +753,78 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                backgroundColor: scheme.primaryContainer,
+                child: Icon(icon, color: scheme.onPrimaryContainer),
+              ),
+              const SizedBox(height: 12),
+              Text(title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageButton extends StatelessWidget {
+  const _PageButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
     );
   }
 }

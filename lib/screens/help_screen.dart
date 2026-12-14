@@ -13,7 +13,7 @@ class HelpScreen extends StatelessWidget {
     (
       Icons.photo_library_outlined,
       'من المعرض',
-      'زر الصورة بجانب زر المسح يتيح لك إضافة صور موجودة في جوالك.'
+      'أضف صوراً من جوالك، مع إمكانية قص حواف الورقة يدوياً.'
     ),
     (
       Icons.tune,
@@ -29,6 +29,21 @@ class HelpScreen extends StatelessWidget {
       Icons.picture_as_pdf_outlined,
       'الحفظ كـ PDF',
       'اضغط "حفظ PDF" واختر الاسم والجودة ومقاس الصفحة. تجد الملفات لاحقاً في قسم "ملفاتي".'
+    ),
+    (
+      Icons.draw_outlined,
+      'التوقيع والكتابة',
+      'زر "توقيع" على أي صفحة يتيح إضافة توقيعك أو نص أو التاريخ، ثم اسحبه لمكانه وغيّر حجمه. يُحفظ توقيعك لاستخدامه لاحقاً.'
+    ),
+    (
+      Icons.badge_outlined,
+      'بطاقة الهوية',
+      'صوّر وجهي البطاقة فيجمعهما التطبيق في صفحة A4 واحدة بالمقاس الحقيقي، جاهزة للطباعة.'
+    ),
+    (
+      Icons.folder_outlined,
+      'ملفاتي',
+      'اضغط على ملف لعرضه. من قائمة ⋮ يمكنك الطباعة، إعادة التسمية، المشاركة كصور. اضغط مطولاً لتحديد عدة ملفات ودمجها.'
     ),
     (
       Icons.text_snippet_outlined,
@@ -76,7 +91,7 @@ class HelpScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Center(
             child: Text(
-              'ماسح PDF • الإصدار 1.1\nبدون علامة مائية وبدون قيود',
+              'ماسح PDF • الإصدار 1.2\nبدون علامة مائية وبدون قيود',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

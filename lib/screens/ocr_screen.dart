@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/app_settings.dart';
 import '../services/ocr_service.dart';
 
 /// استخراج النص من الصفحات الممسوحة ونسخه أو مشاركته
@@ -15,7 +16,7 @@ class OcrScreen extends StatefulWidget {
 }
 
 class _OcrScreenState extends State<OcrScreen> {
-  OcrEngine _engine = OcrEngine.arabic;
+  OcrEngine _engine = AppSettings.instance.ocrEngine;
   String? _text;
   String? _error;
   int _done = 0;

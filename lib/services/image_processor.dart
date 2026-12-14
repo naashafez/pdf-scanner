@@ -48,6 +48,16 @@ class ImageProcessor {
     return out;
   }
 
+  /// يجمع وجهي بطاقة الهوية في صفحة A4 واحدة بالمقاس الحقيقي للبطاقة
+  static Future<String> composeIdCard(String front, String? back) async {
+    final base = await getApplicationSupportDirectory();
+    final dir = Directory('${base.path}/originals');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final out = '${dir.path}/id_${DateTime.now().microsecondsSinceEpoch}.jpg';
+    await compute(_composeIdCard, [front, back ?? '', out]);
+    return out;
+  }
+
   static Future<void> deleteQuietly(String path) async {
     try {
       final f = File(path);
@@ -222,4 +232,34 @@ img.Image _blackWhite(img.Image src) {
     p.setRgb(o, o, o);
   }
   return gray;
+}
+
+void _composeIdCard(List<String> args) {
+  // A4 بدقة 300 نقطة/بوصة، والبطاقة 85.6 مم = 1011 بكسل
+  const pageW = 2480, pageH = 3508, cardW = 1011, gap = 160;
+
+  img.Image load(String path) {
+    final decoded = img.decodeImage(File(path).readAsBytesSync());
+    if (decoded == null) throw const FormatException('تعذّرت قراءة صورة البطاقة');
+    var im = img.bakeOrientation(decoded);
+    if (im.numChannels != 3 || im.format != img.Format.uint8 || im.hasPalette) {
+      im = im.convert(format: img.Format.uint8, numChannels: 3);
+    }
+    if (im.height > im.width) im = img.copyRotate(im, angle: 90);
+    return img.copyResize(im,
+        width: cardW, interpolation: img.Interpolation.average);
+  }
+
+  final cards = [load(args[0]), if (args[1].isNotEmpty) load(args[1])];
+  final page = img.Image(width: pageW, height: pageH, numChannels: 3);
+  img.fill(page, color: img.ColorRgb8(255, 255, 255));
+
+  final total =
+      cards.fold<int>(0, (sum, c) => sum + c.height) + gap * (cards.length - 1);
+  var y = ((pageH - total) * 0.35).round();
+  for (final c in cards) {
+    img.compositeImage(page, c, dstX: (pageW - c.width) ~/ 2, dstY: y);
+    y += c.height + gap;
+  }
+  File(args[2]).writeAsBytesSync(img.encodeJpg(page, quality: 92));
 }

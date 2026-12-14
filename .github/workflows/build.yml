@@ -32,13 +32,31 @@ jobs:
       - name: Generate app icon
         run: dart run flutter_launcher_icons
 
+      - name: Use fixed signing key (updates install over old version)
+        run: |
+          mkdir -p ~/.android
+          cp android_signing/debug.keystore ~/.android/debug.keystore
+
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --split-per-abi
+
+      - name: Rename APKs
+        run: |
+          cd build/app/outputs/flutter-apk
+          cp app-arm64-v8a-release.apk pdf-scanner.apk
+          cp app-armeabi-v7a-release.apk pdf-scanner-old-phones.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: pdf-scanner-android
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/pdf-scanner.apk
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-scanner-android-old-phones
+          path: build/app/outputs/flutter-apk/pdf-scanner-old-phones.apk
+          compression-level: 0
 
   ios:
     name: iOS (unsigned)

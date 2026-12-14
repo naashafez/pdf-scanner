@@ -14,7 +14,7 @@ class DraftStore {
   static Future<String> _base() async =>
       (await getApplicationSupportDirectory()).path;
 
-  /// ينسخ صورة الكاميرا/المعرض إلى مجلد التطبيق الدائم
+  /// ينسخ صورة إلى مجلد التطبيق الدائم
   static Future<String> importOriginal(String sourcePath, String id) async {
     final base = await _base();
     final dir = Directory('$base/originals');
@@ -30,28 +30,48 @@ class DraftStore {
     return dest;
   }
 
+  /// نسخة دائمة من صورة توقيع خاصة بعنصر واحد
+  static Future<String> importSignature(String sourcePath) async {
+    final base = await _base();
+    final dir = Directory('$base/annotations');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final dest = '${dir.path}/s_${DateTime.now().microsecondsSinceEpoch}.png';
+    await File(sourcePath).copy(dest);
+    return dest;
+  }
+
   /// يحفظ قائمة الصفحات (تُنفَّذ عمليات الحفظ بالترتيب)
   static Future<void> save(List<ScanPage> pages) {
     final snapshot = pages
-        .map((p) => _PageRecord(p.id, p.originalPath, p.displayPath,
-            p.filter.index, p.quarterTurns, p.fineAngle))
+        .map((p) => ScanPage(
+              id: p.id,
+              originalPath: p.originalPath,
+              displayPath: p.displayPath,
+              basePath: p.basePath,
+              filter: p.filter,
+              quarterTurns: p.quarterTurns,
+              fineAngle: p.fineAngle,
+              annotations: p.annotations.map((a) => a.copy()).toList(),
+            ))
         .toList();
     _queue = _queue.then((_) => _write(snapshot)).catchError((_) {});
     return _queue;
   }
 
-  static Future<void> _write(List<_PageRecord> records) async {
+  static Future<void> _write(List<ScanPage> pages) async {
     final base = await _base();
     String rel(String p) =>
         p.startsWith('$base/') ? p.substring(base.length + 1) : p;
-    final data = records
-        .map((r) => {
-              'id': r.id,
-              'original': rel(r.original),
-              'display': rel(r.display),
-              'filter': r.filter,
-              'turns': r.turns,
-              'angle': r.angle,
+    final data = pages
+        .map((p) => {
+              'id': p.id,
+              'original': rel(p.originalPath),
+              'display': rel(p.displayPath),
+              'base': rel(p.basePath),
+              'filter': p.filter.index,
+              'turns': p.quarterTurns,
+              'angle': p.fineAngle,
+              'annotations': p.annotations.map((a) => a.toJson(rel)).toList(),
             })
         .toList();
     final file = File('$base/draft.json');
@@ -73,18 +93,25 @@ class DraftStore {
       for (final item in list) {
         final m = item as Map<String, dynamic>;
         final original = abs(m['original'] as String);
-        var display = abs(m['display'] as String);
         if (!File(original).existsSync()) continue;
+        var display = abs(m['display'] as String);
         if (!File(display).existsSync()) display = original;
+        var basePath = m['base'] == null ? display : abs(m['base'] as String);
+        if (!File(basePath).existsSync()) basePath = display;
         final filterIndex = (m['filter'] as num?)?.toInt() ?? 1;
+        final anns = (m['annotations'] as List<dynamic>? ?? [])
+            .map((e) => PageAnnotation.fromJson(e as Map<String, dynamic>, abs))
+            .toList();
         pages.add(ScanPage(
           id: m['id'] as String,
           originalPath: original,
           displayPath: display,
+          basePath: basePath,
           filter: PageFilter.values[
               filterIndex.clamp(0, PageFilter.values.length - 1).toInt()],
           quarterTurns: (m['turns'] as num?)?.toInt() ?? 0,
           fineAngle: (m['angle'] as num?)?.toDouble() ?? 0,
+          annotations: anns,
         ));
       }
       return pages;
@@ -93,22 +120,17 @@ class DraftStore {
     }
   }
 
-  /// يحذف ملفات صفحة (الأصل والنسخة المعدّلة)
+  /// يحذف كل ملفات صفحة
   static Future<void> deletePageFiles(ScanPage page) async {
-    await ImageProcessor.deleteQuietly(page.displayPath);
-    if (page.originalPath != page.displayPath) {
-      await ImageProcessor.deleteQuietly(page.originalPath);
+    final paths = {
+      page.displayPath,
+      page.basePath,
+      page.originalPath,
+      for (final a in page.annotations)
+        if (a.imagePath != null) a.imagePath!,
+    };
+    for (final p in paths) {
+      await ImageProcessor.deleteQuietly(p);
     }
   }
-}
-
-class _PageRecord {
-  const _PageRecord(this.id, this.original, this.display, this.filter,
-      this.turns, this.angle);
-  final String id;
-  final String original;
-  final String display;
-  final int filter;
-  final int turns;
-  final double angle;
 }

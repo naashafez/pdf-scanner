@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models/scan_page.dart';
+import '../services/annotation_baker.dart';
 import '../services/image_processor.dart';
 import '../widgets/error_dialog.dart';
 
@@ -24,7 +25,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
 
   /// زاوية الميل المطبّقة فعلاً على صورة المعاينة الحالية
   late double _renderedAngle = widget.page.fineAngle;
-  late String _preview = widget.page.displayPath;
+  late String _preview = widget.page.basePath;
 
   final Set<String> _createdFiles = {};
   bool _busy = false;
@@ -61,17 +62,35 @@ class _EditPageScreenState extends State<EditPageScreen> {
     }
   }
 
-  void _save() {
-    final oldPath = widget.page.displayPath;
-    widget.page
-      ..filter = _filter
-      ..quarterTurns = _turns
-      ..fineAngle = _angle
-      ..displayPath = _preview;
-    if (oldPath != _preview && oldPath != widget.page.originalPath) {
-      ImageProcessor.deleteQuietly(oldPath);
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final page = widget.page;
+    final oldBase = page.basePath;
+    final oldDisplay = page.displayPath;
+    try {
+      page
+        ..filter = _filter
+        ..quarterTurns = _turns
+        ..fineAngle = _angle
+        ..basePath = _preview;
+      // إعادة دمج التوقيع/النص فوق الصورة الجديدة
+      page.displayPath = page.annotations.isEmpty
+          ? _preview
+          : await AnnotationBaker.bake(_preview, page.annotations);
+      for (final old in {oldBase, oldDisplay}) {
+        if (old != page.originalPath &&
+            old != page.basePath &&
+            old != page.displayPath) {
+          ImageProcessor.deleteQuietly(old);
+        }
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await showErrorDialog(context, title: 'تعذّر الحفظ', error: e);
     }
-    Navigator.of(context).pop(true);
   }
 
   void _reset() {
@@ -87,7 +106,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
   void dispose() {
     // حذف ملفات المعاينة غير المستخدمة
     for (final path in _createdFiles) {
-      if (path != widget.page.displayPath) {
+      if (path != widget.page.displayPath && path != widget.page.basePath) {
         ImageProcessor.deleteQuietly(path);
       }
     }

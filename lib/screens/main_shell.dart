@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'documents_screen.dart';
 import 'help_screen.dart';
+import 'settings_screen.dart';
 import 'home_screen.dart';
 
 /// الهيكل الرئيسي: شريط تنقل سفلي بين أقسام التطبيق
@@ -62,6 +63,7 @@ class _MainShellState extends State<MainShell> {
                 key: ValueKey(_filesVersion),
                 onStartScan: () => _goTo(0),
               ),
+              const SettingsScreen(),
               const HelpScreen(),
             ],
           ),
@@ -78,6 +80,11 @@ class _MainShellState extends State<MainShell> {
                 icon: Icon(Icons.folder_outlined),
                 selectedIcon: Icon(Icons.folder),
                 label: 'ملفاتي',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'الإعدادات',
               ),
               NavigationDestination(
                 icon: Icon(Icons.help_outline),

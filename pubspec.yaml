@@ -1,7 +1,7 @@
 name: pdf_scanner
 description: ماسح مستندات PDF بالكاميرا - بدون علامة مائية وبدون قيود.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.2.0+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -15,13 +15,15 @@ dependencies:
   # المسح بالكاميرا: كشف حواف الورقة + تصحيح المنظور + عدة صفحات
   # (أندرويد: Google ML Kit — آيفون: Apple VisionKit)
   cunning_document_scanner: ^3.1.0
-  # استيراد صور من المعرض
-  image_picker: ^1.1.2
   # معالجة الصور: تصحيح الألوان، الميل، الأبيض والأسود
   image: ^4.2.0
   # إنشاء ملفات PDF
   pdf: ^3.11.1
   path_provider: ^2.1.4
+  # حفظ الإعدادات
+  shared_preferences: ^2.3.2
+  # عرض وطباعة ودمج ملفات PDF
+  printing: ^5.13.4
   # مشاركة/حفظ الملفات
   share_plus: ^10.1.2
   # استخراج النص من الصور (OCR)
