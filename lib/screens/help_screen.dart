@@ -13,12 +13,12 @@ class HelpScreen extends StatelessWidget {
     (
       Icons.photo_library_outlined,
       'من المعرض',
-      'أضف صوراً من جوالك، مع إمكانية قص حواف الورقة يدوياً.'
+      'أضف صوراً من جوالك، ثم دوّرها بزرَّي التدوير واسحب الدوائر الأربع إلى زوايا الورقة.'
     ),
     (
       Icons.tune,
       'تعديل الصفحة',
-      'اضغط على أي صفحة لتغيير الألوان (تحسين تلقائي، رمادي، أبيض وأسود)، أو تدويرها، أو تصحيح ميلها بالشريط.'
+      'زر "تدوير" على الصفحة يديرها 90° مباشرة. وزر "تعديل" لتغيير الألوان وتصحيح الميل بالشريط.'
     ),
     (
       Icons.drag_handle,
@@ -91,7 +91,7 @@ class HelpScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Center(
             child: Text(
-              'ماسح PDF • الإصدار 1.3\nبدون علامة مائية وبدون قيود',
+              'ماسح PDF • الإصدار 1.4\nبدون علامة مائية وبدون قيود',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

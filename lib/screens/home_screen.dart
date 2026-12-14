@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/export_options.dart';
@@ -14,6 +15,7 @@ import '../services/ocr_service.dart';
 import '../services/pdf_service.dart';
 import '../widgets/error_dialog.dart';
 import 'annotate_screen.dart';
+import 'crop_screen.dart';
 import 'edit_page_screen.dart';
 import 'export_sheet.dart';
 import 'ocr_screen.dart';
@@ -149,11 +151,76 @@ class HomeScreenState extends State<HomeScreen> {
     if (paths != null) await _addImages(paths);
   }
 
-  /// استيراد من المعرض مع قص يدوي لحواف الورقة
+  /// استيراد من المعرض مع شاشة قص وتدوير
   Future<void> _importFromGallery() async {
     if (!await _prepareNewScan()) return;
-    final paths = await _runScanner(source: ScannerSource.gallery);
-    if (paths != null) await _addImages(paths);
+    List<XFile> files;
+    try {
+      files = await ImagePicker().pickMultiImage();
+    } catch (e) {
+      if (mounted) {
+        await showErrorDialog(context, title: 'تعذّر فتح المعرض', error: e);
+      }
+      return;
+    }
+    if (files.isEmpty || !mounted) return;
+
+    final cropped = <String>[];
+    for (var i = 0; i < files.length; i++) {
+      final out = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => CropScreen(
+            imagePath: files[i].path,
+            index: i + 1,
+            total: files.length,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (out != null) cropped.add(out);
+    }
+    if (cropped.isNotEmpty) {
+      await _addImages(cropped);
+      for (final p in cropped) {
+        ImageProcessor.deleteQuietly(p);
+      }
+    }
+  }
+
+  /// تدوير سريع للصفحة 90° مع عقارب الساعة
+  Future<void> _rotatePage(ScanPage page) async {
+    setState(() => _busyMessage = 'جارٍ التدوير…');
+    final oldBase = page.basePath;
+    final oldDisplay = page.displayPath;
+    try {
+      page.quarterTurns = (page.quarterTurns + 1) % 4;
+      page.basePath = await ImageProcessor.render(
+        page.originalPath,
+        filter: page.filter,
+        quarterTurns: page.quarterTurns,
+        fineAngle: page.fineAngle,
+      );
+      page.displayPath = page.annotations.isEmpty
+          ? page.basePath
+          : await AnnotationBaker.bake(page.basePath, page.annotations);
+      for (final old in {oldBase, oldDisplay}) {
+        if (old != page.originalPath &&
+            old != page.basePath &&
+            old != page.displayPath) {
+          ImageProcessor.deleteQuietly(old);
+        }
+      }
+      _persist();
+    } catch (e) {
+      page.quarterTurns = (page.quarterTurns + 3) % 4;
+      page.basePath = oldBase;
+      page.displayPath = oldDisplay;
+      if (mounted) {
+        await showErrorDialog(context, title: 'تعذّر التدوير', error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _busyMessage = null);
+    }
   }
 
   /// مسح وجهي بطاقة الهوية في صفحة واحدة
@@ -854,6 +921,11 @@ class HomeScreenState extends State<HomeScreen> {
                               icon: Icons.tune,
                               label: 'تعديل',
                               onTap: () => _editPage(page),
+                            ),
+                            _PageButton(
+                              icon: Icons.rotate_right,
+                              label: 'تدوير',
+                              onTap: () => _rotatePage(page),
                             ),
                             _PageButton(
                               icon: Icons.draw_outlined,
