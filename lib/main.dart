@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/main_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
         colorSchemeSeed: kSeedColor,
         brightness: Brightness.dark,
       ),
-      home: const HomeScreen(),
+      home: const MainShell(),
     );
   }
 }

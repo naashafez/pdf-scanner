@@ -98,8 +98,32 @@ class _EditPageScreenState extends State<EditPageScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('تجاهل التعديلات؟'),
+            content: const Text('لم تحفظ التعديلات على هذه الصفحة.'),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('متابعة التعديل')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('تجاهل')),
+            ],
+          ),
+        );
+        if (discard == true && context.mounted) {
+          Navigator.of(context).pop(false);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
+        leading: const BackButton(),
         title: const Text('تعديل الصفحة'),
         actions: [
           TextButton(onPressed: _busy ? null : _reset, child: const Text('إعادة ضبط')),
@@ -219,6 +243,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

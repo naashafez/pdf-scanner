@@ -11,14 +11,16 @@ import '../services/draft_store.dart';
 import '../services/image_processor.dart';
 import '../services/ocr_service.dart';
 import '../services/pdf_service.dart';
-import 'documents_screen.dart';
 import 'edit_page_screen.dart';
 import 'export_sheet.dart';
 import 'ocr_screen.dart';
 import '../widgets/error_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onOpenFiles});
+
+  /// ينتقل إلى قسم "ملفاتي" في شريط التنقل
+  final VoidCallback? onOpenFiles;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -321,6 +323,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 8),
+              if (widget.onOpenFiles != null) ...[
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48)),
+                  icon: const Icon(Icons.folder_outlined),
+                  label: const Text('عرض في ملفاتي'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    widget.onOpenFiles!();
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48)),
@@ -364,24 +379,27 @@ class _HomeScreenState extends State<HomeScreen> {
             title: const Text('ماسح PDF'),
             actions: [
               if (hasPages)
-                IconButton(
-                  tooltip: 'استخراج النص',
-                  icon: const Icon(Icons.text_snippet_outlined),
+                TextButton.icon(
                   onPressed: _openOcr,
+                  icon: const Icon(Icons.text_snippet_outlined),
+                  label: const Text('النص'),
                 ),
               if (hasPages)
-                IconButton(
-                  tooltip: 'مستند جديد',
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                  onPressed: _clearAll,
+                PopupMenuButton<String>(
+                  tooltip: 'المزيد',
+                  onSelected: (v) {
+                    if (v == 'clear') _clearAll();
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'clear',
+                      child: ListTile(
+                        leading: Icon(Icons.delete_sweep_outlined),
+                        title: Text('مستند جديد (حذف الصفحات)'),
+                      ),
+                    ),
+                  ],
                 ),
-              IconButton(
-                tooltip: 'ملفاتي',
-                icon: const Icon(Icons.folder_outlined),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const DocumentsScreen()),
-                ),
-              ),
             ],
           ),
           body: hasPages ? _buildPageList() : _buildEmptyState(),

@@ -62,6 +62,7 @@ class _OcrScreenState extends State<OcrScreen> {
     final ready = _text != null;
     return Scaffold(
       appBar: AppBar(
+        leading: const BackButton(),
         title: const Text('النص المستخرج'),
         actions: [
           if (ready) ...[

@@ -7,7 +7,10 @@ import 'home_screen.dart' show sharePdf;
 
 /// قائمة ملفات PDF المحفوظة داخل التطبيق
 class DocumentsScreen extends StatefulWidget {
-  const DocumentsScreen({super.key});
+  const DocumentsScreen({super.key, this.onStartScan});
+
+  /// ينتقل إلى قسم المسح
+  final VoidCallback? onStartScan;
 
   @override
   State<DocumentsScreen> createState() => _DocumentsScreenState();
@@ -70,32 +73,76 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget build(BuildContext context) {
     final files = _files;
     return Scaffold(
-      appBar: AppBar(title: const Text('ملفاتي')),
+      appBar: AppBar(
+        title: const Text('ملفاتي'),
+        actions: [
+          IconButton(
+            tooltip: 'تحديث',
+            icon: const Icon(Icons.refresh),
+            onPressed: _load,
+          ),
+        ],
+      ),
       body: files == null
           ? const Center(child: CircularProgressIndicator())
           : files.isEmpty
-              ? const Center(child: Text('لا توجد ملفات محفوظة بعد'))
-              : ListView.separated(
-                  itemCount: files.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final f = files[i];
-                    return Builder(
-                      builder: (tileCtx) => ListTile(
-                        leading: const Icon(Icons.picture_as_pdf,
-                            color: Colors.red, size: 36),
-                        title: Text(_name(f),
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(_details(f)),
-                        onTap: () => sharePdf(tileCtx, f),
-                        trailing: IconButton(
-                          tooltip: 'حذف',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _delete(f),
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.folder_open,
+                            size: 80,
+                            color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(height: 12),
+                        const Text('لا توجد ملفات محفوظة بعد'),
+                        const SizedBox(height: 16),
+                        if (widget.onStartScan != null)
+                          FilledButton.icon(
+                            onPressed: widget.onStartScan,
+                            icon: const Icon(Icons.document_scanner_outlined),
+                            label: const Text('ابدأ المسح'),
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    itemCount: files.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final f = files[i];
+                      return Builder(
+                        builder: (tileCtx) => ListTile(
+                          leading: const Icon(Icons.picture_as_pdf,
+                              color: Colors.red, size: 36),
+                          title: Text(_name(f),
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(_details(f)),
+                          onTap: () => sharePdf(tileCtx, f),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'مشاركة / فتح',
+                                icon: const Icon(Icons.share),
+                                onPressed: () => sharePdf(tileCtx, f),
+                              ),
+                              IconButton(
+                                tooltip: 'حذف',
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => _delete(f),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
     );
   }
