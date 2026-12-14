@@ -1,0 +1,71 @@
+name: Build App
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate platform folders
+        run: flutter create --platforms=android,ios --org com.hawi --project-name pdf_scanner .
+
+      - name: Configure permissions & SDK versions
+        run: dart run tool/setup_platforms.dart
+
+      - run: flutter pub get
+
+      - name: Generate app icon
+        run: dart run flutter_launcher_icons
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-scanner-android
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    name: iOS (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter create --platforms=android,ios --org com.hawi --project-name pdf_scanner .
+      - run: dart run tool/setup_platforms.dart
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+
+      - name: Build iOS (no code signing)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr pdf-scanner-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-scanner-ios-unsigned
+          path: pdf-scanner-unsigned.ipa

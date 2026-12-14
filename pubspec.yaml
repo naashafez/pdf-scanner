@@ -1,0 +1,50 @@
+name: pdf_scanner
+description: ماسح مستندات PDF بالكاميرا - بدون علامة مائية وبدون قيود.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # المسح بالكاميرا: كشف حواف الورقة + تصحيح المنظور + عدة صفحات
+  # (أندرويد: Google ML Kit — آيفون: Apple VisionKit)
+  cunning_document_scanner: ^1.2.3
+  # استيراد صور من المعرض
+  image_picker: ^1.1.2
+  # معالجة الصور: تصحيح الألوان، الميل، الأبيض والأسود
+  image: ^4.2.0
+  # إنشاء ملفات PDF
+  pdf: ^3.11.1
+  path_provider: ^2.1.4
+  # مشاركة/حفظ الملفات
+  share_plus: ^10.1.2
+  # استخراج النص من الصور (OCR)
+  google_mlkit_text_recognition: ^0.14.0
+  # استخراج النص العربي (Tesseract — بدون إنترنت)
+  flutter_tesseract_ocr: ^0.4.23
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # يولّد أيقونة التطبيق لأندرويد وآيفون
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/tessdata/
+    - assets/tessdata_config.json
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/icon.png"
+  remove_alpha_ios: true
+  adaptive_icon_background: "#0F766E"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
