@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/scan_page.dart';
 import '../services/image_processor.dart';
+import '../widgets/error_dialog.dart';
 
 /// شاشة تعديل صفحة: الألوان، التدوير 90°، وتصحيح الميل الدقيق
 class EditPageScreen extends StatefulWidget {
@@ -56,8 +57,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
     } catch (e) {
       if (!mounted || id != _jobId) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('خطأ في المعالجة: $e')));
+      await showErrorDialog(context, title: 'خطأ في معالجة الصورة', error: e);
     }
   }
 

@@ -15,6 +15,7 @@ import 'documents_screen.dart';
 import 'edit_page_screen.dart';
 import 'export_sheet.dart';
 import 'ocr_screen.dart';
+import '../widgets/error_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -53,9 +54,32 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _scanWithCamera() async {
     List<String>? paths;
     try {
-      paths = await CunningDocumentScanner.getPictures();
+      final result = await CunningDocumentScanner.scanDocuments(
+        noOfPages: 100,
+        scannerSource: ScannerSource.camera,
+      );
+      paths = result?.images;
+    } on CunningDocumentScannerException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'permission_denied') {
+        await showErrorDialog(context,
+            title: 'لا يوجد إذن للكاميرا',
+            message:
+                'اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال ← التطبيقات ← ماسح PDF ← الأذونات.');
+      } else {
+        await showErrorDialog(context,
+            title: 'تعذّر فتح الماسح',
+            message:
+                'جرّب مرة أخرى. إذا تكرر الخطأ استخدم زر المعرض لاستيراد صورة.',
+            error: e.message);
+      }
+      return;
     } catch (e) {
-      _snack('تعذّر فتح الماسح: $e');
+      if (!mounted) return;
+      await showErrorDialog(context,
+          title: 'تعذّر فتح الماسح',
+          message: 'جرّب مرة أخرى. إذا تكرر الخطأ استخدم زر المعرض لاستيراد صورة.',
+          error: e);
       return;
     }
     if (paths == null || paths.isEmpty) return;
@@ -68,7 +92,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (files.isEmpty) return;
       await _addImages(files.map((f) => f.path).toList());
     } catch (e) {
-      _snack('تعذّر استيراد الصور: $e');
+      if (mounted) {
+        await showErrorDialog(context, title: 'تعذّر استيراد الصور', error: e);
+      }
     }
   }
 
@@ -90,7 +116,10 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() => _pages.add(page));
         _persist();
       } catch (e) {
-        _snack('تعذّرت معالجة صورة: $e');
+        if (mounted) {
+          await showErrorDialog(context,
+              title: 'تعذّرت معالجة صورة', error: e);
+        }
       }
     }
     if (mounted) setState(() => _busyMessage = null);
@@ -249,7 +278,9 @@ class _HomeScreenState extends State<HomeScreen> {
       await _showSavedSheet(file);
     } catch (e) {
       if (mounted) setState(() => _busyMessage = null);
-      _snack('تعذّر إنشاء الملف: $e');
+      if (mounted) {
+        await showErrorDialog(context, title: 'تعذّر إنشاء الملف', error: e);
+      }
     } finally {
       for (final f in tempFiles) {
         ImageProcessor.deleteQuietly(f);
@@ -317,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _snack(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+        .showSnackBar(SnackBar(content: Text(msg), showCloseIcon: true));
   }
 
   // ───────────── الواجهة ─────────────

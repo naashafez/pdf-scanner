@@ -75,6 +75,15 @@ void _android() {
     final f = File(path);
     if (!f.existsSync()) continue;
     var s = f.readAsStringSync();
+    // إيقاف تصغير/تشفير الكود (R8) في نسخة الإصدار: يسبب أعطالاً في الماسح
+    if (!s.contains('isMinifyEnabled') && !s.contains('minifyEnabled')) {
+      s = s.replaceFirstMapped(
+        RegExp(r'signingConfig\s*=\s*signingConfigs[^\n]*'),
+        (m) => path.endsWith('.kts')
+            ? '${m[0]}\n            isMinifyEnabled = false\n            isShrinkResources = false'
+            : '${m[0]}\n            minifyEnabled false\n            shrinkResources false',
+      );
+    }
     s = s
         .replaceAll(RegExp(r'minSdk\s*=\s*[^\n]+'), 'minSdk = $androidMinSdk')
         .replaceAll(
