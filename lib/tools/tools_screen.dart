@@ -13,6 +13,9 @@ class _Group {
   final List<ToolInfo> tools;
 }
 
+/// للاختبارات: كل الأدوات
+List<ToolInfo> allTools() => [for (final g in _groups()) ...g.tools];
+
 List<_Group> _groups() {
   late final List<_Group> g;
   ToolInfo t(IconData icon, int color, String key,

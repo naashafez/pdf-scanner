@@ -18,14 +18,17 @@ import '../services/sfx.dart';
 // ───────────────────── دمج ─────────────────────
 
 class MergeTool extends StatefulWidget {
-  const MergeTool({super.key, required this.info});
+  const MergeTool({super.key, required this.info, this.initialFiles = const []});
   final ToolInfo info;
+
+  /// ملفات مختارة مسبقاً (تُستخدم في الاختبارات)
+  final List<PickedPdf> initialFiles;
   @override
   State<MergeTool> createState() => _MergeToolState();
 }
 
 class _MergeToolState extends State<MergeTool> {
-  final List<PickedPdf> _files = [];
+  late final List<PickedPdf> _files = [...widget.initialFiles];
   String? _busy;
 
   Future<void> _add() async {

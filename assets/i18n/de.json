@@ -352,5 +352,8 @@
  "tools_g_optimize": "Optimieren",
  "tools_g_from_pdf": "Aus PDF umwandeln",
  "tools_g_to_pdf": "In PDF umwandeln",
- "tools_g_security": "Unterschrift & Sicherheit"
+ "tools_g_security": "Unterschrift & Sicherheit",
+ "crash_title": "Die App wurde beendet",
+ "crash_body": "Die App wurde beim letzten Mal unerwartet beendet. Sende die Details an den Entwickler, damit der Fehler behoben werden kann.",
+ "crash_send": "Details senden"
 }

@@ -352,5 +352,8 @@
  "tools_g_optimize": "अनुकूलित करें",
  "tools_g_from_pdf": "PDF से बदलें",
  "tools_g_to_pdf": "PDF में बदलें",
- "tools_g_security": "हस्ताक्षर और सुरक्षा"
+ "tools_g_security": "हस्ताक्षर और सुरक्षा",
+ "crash_title": "ऐप अचानक बंद हुआ",
+ "crash_body": "पिछली बार ऐप अचानक बंद हो गया। समस्या ठीक करने के लिए विवरण डेवलपर को भेजें।",
+ "crash_send": "विवरण भेजें"
 }

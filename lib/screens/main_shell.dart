@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:share_plus/share_plus.dart';
+
 import '../services/app_settings.dart';
 import 'documents_screen.dart';
 import '../services/sfx.dart';
@@ -23,6 +25,43 @@ class _MainShellState extends State<MainShell> {
   late int _index = AppSettings.instance.currentTab;
   int _filesVersion = 0;
   bool _askingExit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkLastCrash());
+  }
+
+  /// إذا أُغلق التطبيق بشكل مفاجئ في المرة السابقة نعرض التفاصيل لإرسالها للمطور
+  Future<void> _checkLastCrash() async {
+    String? report;
+    try {
+      report = await const MethodChannel('pdf_scanner/diag')
+          .invokeMethod<String>('lastCrash');
+    } catch (_) {}
+    if (report == null || report.trim().isEmpty || !mounted) return;
+    final text = report;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.bug_report_outlined, size: 36),
+        title: Text(tr('crash_title')),
+        content: Text(tr('crash_body')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('error_dialog_3'))),
+          FilledButton.icon(
+            icon: const Icon(Icons.share),
+            label: Text(tr('crash_send')),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Share.share('PDF Scanner crash report\n\n$text');
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
   void _goTo(int index) {
     // الضغط على "المسح" وأنت فيه يعيدك للشاشة الرئيسية

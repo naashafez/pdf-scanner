@@ -352,5 +352,8 @@
  "tools_g_optimize": "优化",
  "tools_g_from_pdf": "从 PDF 转换",
  "tools_g_to_pdf": "转换为 PDF",
- "tools_g_security": "签名与安全"
+ "tools_g_security": "签名与安全",
+ "crash_title": "应用意外关闭",
+ "crash_body": "应用上次意外关闭。请将详情发送给开发者以便修复问题。",
+ "crash_send": "发送详情"
 }

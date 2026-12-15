@@ -260,12 +260,87 @@ void _writeMainActivity() {
           .firstMatch(file.readAsStringSync())
           ?.group(1) ??
       'com.hawi.pdf_scanner';
-  file.writeAsStringSync('''
-package $pkg
-
+  file.writeAsStringSync('package $pkg\n' + r'''
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.os.Build
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // حفظ أخطاء Java/Kotlin قبل إغلاق التطبيق
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                File(filesDir, "crash_java.txt").writeText(android.util.Log.getStackTraceString(error))
+            } catch (e: Exception) {
+            }
+            previous?.uncaughtException(thread, error)
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pdf_scanner/diag")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "lastCrash") result.success(lastCrash()) else result.notImplemented()
+            }
+    }
+
+    private fun lastCrash(): String? {
+        val sb = StringBuilder()
+        try {
+            val f = File(filesDir, "crash_java.txt")
+            if (f.exists()) {
+                sb.append(f.readText().take(4000)).append("\n")
+                f.delete()
+            }
+        } catch (e: Exception) {
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+                val prefs = getSharedPreferences("diag", MODE_PRIVATE)
+                val seen = prefs.getLong("seen", 0L)
+                val info = am.getHistoricalProcessExitReasons(packageName, 0, 5).firstOrNull {
+                    (it.reason == ApplicationExitInfo.REASON_CRASH ||
+                        it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+                        it.reason == ApplicationExitInfo.REASON_ANR) && it.timestamp > seen
+                }
+                if (info != null) {
+                    prefs.edit().putLong("seen", info.timestamp).apply()
+                    sb.append("exit reason=").append(info.reason)
+                        .append(" status=").append(info.status)
+                        .append(" desc=").append(info.description ?: "").append("\n")
+                    info.traceInputStream?.use { stream ->
+                        val raw = stream.readBytes()
+                        // التقرير الأصلي ثنائي؛ نستخرج النصوص المقروءة فقط
+                        val text = StringBuilder()
+                        val run = StringBuilder()
+                        for (b in raw) {
+                            val c = b.toInt() and 0xFF
+                            if (c in 32..126) {
+                                run.append(c.toChar())
+                            } else {
+                                if (run.length >= 5) text.append(run).append('\n')
+                                run.setLength(0)
+                            }
+                            if (text.length > 6000) break
+                        }
+                        sb.append(text)
+                    }
+                }
+            } catch (e: Exception) {
+            }
+        }
+        return if (sb.isBlank()) null else sb.toString()
+    }
+}
 ''');
   viewerFile.writeAsStringSync('''
 package $pkg

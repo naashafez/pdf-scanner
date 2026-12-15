@@ -352,5 +352,8 @@
  "tools_g_optimize": "Optimize et",
  "tools_g_from_pdf": "PDF'ten dönüştür",
  "tools_g_to_pdf": "PDF'e dönüştür",
- "tools_g_security": "İmza ve güvenlik"
+ "tools_g_security": "İmza ve güvenlik",
+ "crash_title": "Uygulama kapandı",
+ "crash_body": "Uygulama geçen sefer beklenmedik şekilde kapandı. Sorunun giderilmesi için ayrıntıları geliştiriciye gönderin.",
+ "crash_send": "Ayrıntıları gönder"
 }

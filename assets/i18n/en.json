@@ -352,5 +352,8 @@
  "tools_g_optimize": "Optimize",
  "tools_g_from_pdf": "Convert from PDF",
  "tools_g_to_pdf": "Convert to PDF",
- "tools_g_security": "Sign & security"
+ "tools_g_security": "Sign & security",
+ "crash_title": "The app closed unexpectedly",
+ "crash_body": "The app closed unexpectedly last time. Send the details to the developer so the problem can be fixed.",
+ "crash_send": "Send details"
 }

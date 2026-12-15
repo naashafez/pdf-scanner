@@ -22,6 +22,9 @@ import 'package:pdf_scanner/services/pdf_tools.dart';
 import 'package:pdf_scanner/services/recent_files.dart';
 import 'package:pdf_scanner/services/sfx.dart';
 import 'package:pdf_scanner/screens/pdf_reader_screen.dart';
+import 'package:pdf_scanner/tools/file_tools.dart';
+import 'package:pdf_scanner/tools/tool_kit.dart';
+import 'package:pdf_scanner/tools/tools_screen.dart';
 
 Future<String> _makePdf(String name, int pages) async {
   final doc = pw.Document();
@@ -219,6 +222,25 @@ void main() {
         await _settle(tester);
       }
     }
+  });
+
+  testWidgets('merge tool full UI flow', (tester) async {
+    final info = allTools().firstWhere((t) => t.titleKey == 'tool_merge_t');
+    await tester.pumpWidget(MaterialApp(
+      home: MergeTool(
+        info: info,
+        initialFiles: [PickedPdf(a, 'alpha.pdf'), PickedPdf(b, 'beta.pdf')],
+      ),
+    ));
+    await _settle(tester);
+    await tester.tap(find.byType(FilledButton).last);
+    await _settle(tester);
+    // نافذة الاسم
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.text(tr('annotate_12')));
+    await _settle(tester, seconds: 4);
+    // نافذة النتيجة
+    expect(find.text(tr('tools_done')), findsOneWidget);
   });
 
   testWidgets('reader opens a pdf', (tester) async {

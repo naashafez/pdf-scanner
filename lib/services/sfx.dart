@@ -39,9 +39,11 @@ class Sfx {
     if (prev != null && now.difference(prev).inMilliseconds < 60) return;
     _last[s] = now;
     try {
-      final p = _players[s] ??= AudioPlayer()
+      final p = _players[s] ??= (AudioPlayer()
+        // لا نحتاج تتبّع موضع التشغيل (كان يعمل مع كل إطار ويستهلك الجهاز)
+        ..positionUpdater = null
         ..setPlayerMode(PlayerMode.lowLatency)
-        ..setReleaseMode(ReleaseMode.stop);
+        ..setReleaseMode(ReleaseMode.stop));
       await p.stop();
       await p.play(AssetSource('sounds/${s.name}.wav'), volume: _volume(s));
     } catch (_) {

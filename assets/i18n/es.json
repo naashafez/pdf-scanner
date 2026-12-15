@@ -352,5 +352,8 @@
  "tools_g_optimize": "Optimizar",
  "tools_g_from_pdf": "Convertir desde PDF",
  "tools_g_to_pdf": "Convertir a PDF",
- "tools_g_security": "Firma y seguridad"
+ "tools_g_security": "Firma y seguridad",
+ "crash_title": "La app se cerró",
+ "crash_body": "La app se cerró inesperadamente la última vez. Envía los detalles al desarrollador para que pueda solucionarlo.",
+ "crash_send": "Enviar detalles"
 }
