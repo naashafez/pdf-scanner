@@ -28,8 +28,8 @@ class ToolInfo {
 }
 
 /// ملف مختار
-class PickedFile {
-  const PickedFile(this.path, this.name);
+class PickedPdf {
+  const PickedPdf(this.path, this.name);
   final String path;
   final String name;
 }
@@ -42,7 +42,7 @@ const _pdfGroup = XTypeGroup(
 );
 
 /// اختيار ملف/ملفات PDF: من "ملفاتي" أو من الجوال
-Future<List<PickedFile>> pickPdfs(BuildContext context,
+Future<List<PickedPdf>> pickPdfs(BuildContext context,
     {bool multiple = false}) async {
   final source = await showModalBottomSheet<String>(
     context: context,
@@ -72,10 +72,10 @@ Future<List<PickedFile>> pickPdfs(BuildContext context,
     try {
       if (multiple) {
         final files = await openFiles(acceptedTypeGroups: [_pdfGroup]);
-        return [for (final f in files) PickedFile(f.path, f.name)];
+        return [for (final f in files) PickedPdf(f.path, f.name)];
       }
       final f = await openFile(acceptedTypeGroups: [_pdfGroup]);
-      return f == null ? [] : [PickedFile(f.path, f.name)];
+      return f == null ? [] : [PickedPdf(f.path, f.name)];
     } catch (e) {
       if (context.mounted) {
         await showErrorDialog(context, title: tr('sign_open_failed'), error: e);
@@ -100,7 +100,7 @@ Future<List<PickedFile>> pickPdfs(BuildContext context,
   );
   return [
     for (final f in chosen ?? const <File>[])
-      PickedFile(f.path, f.path.split('/').last)
+      PickedPdf(f.path, f.path.split('/').last)
   ];
 }
 
@@ -297,7 +297,7 @@ class PickFileCard extends StatelessWidget {
 
   final Color color;
   final VoidCallback onPick;
-  final PickedFile? file;
+  final PickedPdf? file;
   final String? subtitle;
   final String? label;
 

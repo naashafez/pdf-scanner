@@ -24,7 +24,7 @@ class MergeTool extends StatefulWidget {
 }
 
 class _MergeToolState extends State<MergeTool> {
-  final List<PickedFile> _files = [];
+  final List<PickedPdf> _files = [];
   String? _busy;
 
   Future<void> _add() async {
@@ -105,7 +105,7 @@ class _MergeToolState extends State<MergeTool> {
 // ───────────────────── أساس أدوات الملف الواحد ─────────────────────
 
 abstract class _OneFileState<T extends StatefulWidget> extends State<T> {
-  PickedFile? file;
+  PickedPdf? file;
   String? busy;
   ToolInfo get info;
 

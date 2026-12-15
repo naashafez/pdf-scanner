@@ -9,7 +9,7 @@ import 'tool_kit.dart';
 
 /// أساس مشترك لأدوات تعمل على صفحات ملف واحد
 abstract class _SingleFileToolState<T extends StatefulWidget> extends State<T> {
-  PickedFile? file;
+  PickedPdf? file;
   PdfDocumentRef? ref;
   int pageCount = 0;
   String? busy;
