@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'pdf_reader_screen.dart';
 import 'sign_pdf_screen.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// قسم "القارئ": فتح أي ملف PDF من الجوال + الملفات الأخيرة
 class ReaderHomeScreen extends StatelessWidget {
@@ -86,6 +87,7 @@ class ReaderHomeScreen extends StatelessWidget {
   }
 
   void _open(BuildContext context, String path) {
+    Sfx.open();
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => PdfReaderScreen(path: path)),
     );

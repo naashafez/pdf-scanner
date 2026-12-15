@@ -54,7 +54,10 @@ class HomeScreenState extends State<HomeScreen> {
     setState(() => _docOpen = false);
   }
 
-  void _openDoc() => setState(() => _docOpen = true);
+  void _openDoc() {
+    Sfx.open();
+    setState(() => _docOpen = true);
+  }
 
   /// قبل بدء مسح من الشاشة الرئيسية: إن وُجد مستند حالي نسأل
   /// هل نضيف إليه أم نبدأ مستنداً جديداً. يعيد false عند الإلغاء.
@@ -191,6 +194,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   /// تدوير سريع للصفحة 90° مع عقارب الساعة
   Future<void> _rotatePage(ScanPage page) async {
+    Sfx.rotate();
     setState(() => _busyMessage = tr('home_11'));
     final oldBase = page.basePath;
     final oldDisplay = page.displayPath;
@@ -333,6 +337,7 @@ class HomeScreenState extends State<HomeScreen> {
   // ───────────── تعديل / حذف / ترتيب ─────────────
 
   Future<void> _editPage(ScanPage page) async {
+    Sfx.open();
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => EditPageScreen(page: page)),
     );
@@ -343,6 +348,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _annotatePage(ScanPage page) async {
+    Sfx.open();
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => AnnotateScreen(page: page)),
     );
@@ -384,6 +390,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   void _reorder(int oldIndex, int newIndex) {
+    Sfx.pop();
     setState(() {
       if (newIndex > oldIndex) newIndex--;
       final page = _pages.removeAt(oldIndex);

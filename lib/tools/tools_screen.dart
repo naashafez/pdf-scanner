@@ -138,7 +138,7 @@ class _ToolTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          Sfx.tap();
+          Sfx.open();
           Navigator.of(context).push(MaterialPageRoute(builder: info.builder));
         },
         child: Container(

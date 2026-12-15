@@ -11,6 +11,7 @@ import '../services/image_processor.dart';
 import '../widgets/error_dialog.dart';
 import 'signature_pad_screen.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// إضافة توقيع ونص وتاريخ فوق الصفحة
 class AnnotateScreen extends StatefulWidget {
@@ -65,6 +66,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
   }
 
   void _add(PageAnnotation a) {
+    Sfx.pop();
     setState(() {
       _items.add(a);
       _selected = _items.length - 1;
@@ -208,6 +210,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
         ImageProcessor.deleteQuietly(p);
       }
       _newSignatureFiles.removeWhere(keep.contains);
+      Sfx.success();
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -417,6 +420,7 @@ class _AnnotateScreenState extends State<AnnotateScreen> {
                     tooltip: tr('annotate_14'),
                     icon: Icon(Icons.delete_outline, color: scheme.error),
                     onPressed: () => setState(() {
+                      Sfx.delete();
                       _items.removeAt(_selected!);
                       _selected = null;
                       _changed = true;

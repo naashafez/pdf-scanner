@@ -13,6 +13,7 @@ import '../services/pdf_service.dart';
 import '../services/pdf_tools.dart';
 import '../screens/sign_pdf_screen.dart';
 import 'tool_kit.dart';
+import '../services/sfx.dart';
 
 // ───────────────────── دمج ─────────────────────
 
@@ -29,6 +30,7 @@ class _MergeToolState extends State<MergeTool> {
 
   Future<void> _add() async {
     final f = await pickPdfs(context, multiple: true);
+    if (f.isNotEmpty) Sfx.pop();
     setState(() => _files.addAll(f));
   }
 
@@ -197,7 +199,10 @@ class _CompressToolState extends _OneFileState<CompressTool> {
                 margin: EdgeInsets.zero,
                 color: _level == l ? info.color.withValues(alpha: 0.12) : null,
                 child: ListTile(
-                  onTap: () => setState(() => _level = l),
+                  onTap: () {
+                    Sfx.select();
+                    setState(() => _level = l);
+                  },
                   leading: Icon(
                     _level == l
                         ? Icons.radio_button_checked
@@ -473,6 +478,7 @@ class _ImagesToPdfToolState extends State<ImagesToPdfTool> {
 
   Future<void> _add() async {
     final picked = await ImagePicker().pickMultiImage();
+    if (picked.isNotEmpty) Sfx.pop();
     setState(() => _images.addAll(picked.map((x) => x.path)));
   }
 

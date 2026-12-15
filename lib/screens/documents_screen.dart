@@ -70,6 +70,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   void _toggle(File f) {
+    Sfx.select();
     setState(() {
       final i = _selected.indexWhere((s) => s.path == f.path);
       if (i >= 0) {
@@ -83,6 +84,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   // ───── العمليات ─────
 
   void _open(File f) {
+    Sfx.open();
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => PdfReaderScreen(path: f.path)),
     );

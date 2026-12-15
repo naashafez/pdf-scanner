@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../l10n/i18n.dart';
 import '../services/pdf_tools.dart';
 import 'tool_kit.dart';
+import '../services/sfx.dart';
 
 /// أساس مشترك لأدوات تعمل على صفحات ملف واحد
 abstract class _SingleFileToolState<T extends StatefulWidget> extends State<T> {
@@ -84,6 +85,7 @@ class _RotateToolState extends _SingleFileToolState<RotateTool> {
   void onNewFile() => _turns.clear();
 
   void _rotateAll(int d) => setState(() {
+        Sfx.rotate();
         for (var n = 1; n <= pageCount; n++) {
           _turns[n] = ((_turns[n] ?? 0) + d) % 4;
         }
@@ -147,8 +149,10 @@ class _RotateToolState extends _SingleFileToolState<RotateTool> {
                     documentRef: ref!,
                     onLoaded: loaded,
                     quarterTurns: (n) => _turns[n] ?? 0,
-                    onTap: (n) =>
-                        setState(() => _turns[n] = ((_turns[n] ?? 0) + 1) % 4),
+                    onTap: (n) {
+                      Sfx.rotate();
+                      setState(() => _turns[n] = ((_turns[n] ?? 0) + 1) % 4);
+                    },
                   ),
           ),
         ],
@@ -457,6 +461,7 @@ class _OrganizeToolState extends _SingleFileToolState<OrganizeTool> {
                         ),
                         itemCount: _order.length,
                         onReorder: (a, b) => setState(() {
+                          Sfx.pop();
                           if (b > a) b--;
                           _order.insert(b, _order.removeAt(a));
                         }),

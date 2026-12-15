@@ -11,6 +11,7 @@ import '../services/pdf_service.dart';
 import 'home_screen.dart' show sharePdf;
 import 'sign_pdf_screen.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// قارئ PDF: تكبير، بحث في النص، تحديد ونسخ، صفحات مصغرة،
 /// الانتقال لصفحة، وضع ليلي، عرض صفحة بصفحة، ويتذكر آخر صفحة.
@@ -354,8 +355,10 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               case 'goto':
                 _goToPageDialog();
               case 'dark':
+                Sfx.toggle();
                 setState(() => _dark = !_dark);
               case 'paged':
+                Sfx.toggle();
                 setState(() => _paged = !_paged);
               case 'full':
                 _toggleFullscreen();
@@ -493,6 +496,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                 },
                 onPageChanged: (n) {
                   if (n == null) return;
+                  if (_paged && n != _page) Sfx.page();
                   setState(() => _page = n);
                   RecentFiles.instance.updatePage(widget.path, n, _pageCount);
                 },

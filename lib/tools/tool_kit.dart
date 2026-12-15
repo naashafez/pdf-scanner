@@ -413,7 +413,7 @@ class PageGrid extends StatelessWidget {
             if (decorate != null) thumb = decorate!(n, thumb);
             return GestureDetector(
               onTap: () {
-                Sfx.tap();
+                Sfx.select();
                 onTap(n);
               },
               child: Column(
@@ -437,7 +437,7 @@ Future<void> showToolResult(
   required List<File> files,
   String? message,
 }) async {
-  Sfx.success();
+  Sfx.complete();
   final isPdf = files.isNotEmpty && files.first.path.toLowerCase().endsWith('.pdf');
   await showModalBottomSheet<void>(
     context: context,

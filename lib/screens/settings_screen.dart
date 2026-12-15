@@ -78,7 +78,10 @@ class SettingsScreen extends StatelessWidget {
               title: Text(tr('export_sheet_5')),
               subtitle: Text(tr('settings_9')),
               value: s.searchable,
-              onChanged: (v) => s.update(searchable: v),
+              onChanged: (v) {
+                Sfx.toggle();
+                s.update(searchable: v);
+              },
             ),
             _Header(tr('help_15')),
             _Choice<OcrEngine>(
@@ -97,14 +100,17 @@ class SettingsScreen extends StatelessWidget {
               value: s.sounds,
               onChanged: (v) {
                 s.setSounds(v);
-                if (v) Sfx.tap();
+                if (v) Sfx.toggle();
               },
             ),
             SwitchListTile(
               secondary: const Icon(Icons.vibration),
               title: Text(tr('settings_haptics')),
               value: s.haptics,
-              onChanged: s.setHaptics,
+              onChanged: (v) {
+                s.setHaptics(v);
+                Sfx.toggle();
+              },
             ),
             _Header(tr('help_21')),
             ListTile(

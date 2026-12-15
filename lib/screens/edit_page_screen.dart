@@ -8,6 +8,7 @@ import '../services/annotation_baker.dart';
 import '../services/image_processor.dart';
 import '../widgets/error_dialog.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// شاشة تعديل صفحة: الألوان، التدوير 90°، وتصحيح الميل الدقيق
 class EditPageScreen extends StatefulWidget {
@@ -86,6 +87,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
         }
       }
       if (!mounted) return;
+      Sfx.success();
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -209,6 +211,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
                           selected: _filter == f,
                           onSelected: (_) {
                             if (_filter == f) return;
+                            Sfx.select();
                             setState(() => _filter = f);
                             _render();
                           },
@@ -225,6 +228,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
                         tooltip: tr('crop_6'),
                         icon: Icon(Icons.rotate_left),
                         onPressed: () {
+                          Sfx.rotate();
                           setState(() => _turns = (_turns + 3) % 4);
                           _render();
                         },
@@ -233,6 +237,7 @@ class _EditPageScreenState extends State<EditPageScreen> {
                         tooltip: tr('crop_7'),
                         icon: Icon(Icons.rotate_right),
                         onPressed: () {
+                          Sfx.rotate();
                           setState(() => _turns = (_turns + 1) % 4);
                           _render();
                         },

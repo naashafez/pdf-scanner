@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// شاشة قص وتدوير صورة: أزرار تدوير + سحب زوايا الورقة الأربع
 /// تعيد مسار الصورة الناتجة، أو null إذا تخطّى المستخدم الصورة.
@@ -60,6 +61,7 @@ class _CropScreenState extends State<CropScreen> {
 
   /// تدوير الصورة مع نقل الزوايا معها
   void _rotate(bool clockwise) {
+    Sfx.rotate();
     setState(() {
       _turns = (_turns + (clockwise ? 1 : 3)) % 4;
       _corners = [
