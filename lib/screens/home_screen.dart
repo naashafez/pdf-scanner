@@ -19,6 +19,7 @@ import 'crop_screen.dart';
 import 'edit_page_screen.dart';
 import 'export_sheet.dart';
 import 'ocr_screen.dart';
+import '../tools/tool_kit.dart' show saveToDevice, canSaveToDevice;
 import '../l10n/i18n.dart';
 import '../services/sfx.dart';
 
@@ -52,6 +53,13 @@ class HomeScreenState extends State<HomeScreen> {
   void goHome() {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() => _docOpen = false);
+  }
+
+  /// مسح مباشر (من اختصار أيقونة التطبيق)
+  Future<void> scanNow() async {
+    if (_pages.isNotEmpty) setState(() => _docOpen = true);
+    final paths = await _runScanner(source: ScannerSource.camera);
+    if (paths != null) await _addImages(paths);
   }
 
   void _openDoc() {
@@ -558,6 +566,16 @@ class HomeScreenState extends State<HomeScreen> {
                   onPressed: () => sharePdf(btnCtx, file),
                 ),
               ),
+              if (canSaveToDevice) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48)),
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(tr('save_device')),
+                  onPressed: () => saveToDevice(ctx, [file]),
+                ),
+              ],
               SizedBox(height: 8),
               if (widget.onOpenFiles != null) ...[
                 OutlinedButton.icon(

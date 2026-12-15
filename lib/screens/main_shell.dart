@@ -29,7 +29,36 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkLastCrash());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _checkLastCrash();
+      _diag.setMethodCallHandler((call) async {
+        if (call.method == 'launchAction' && call.arguments is String) {
+          _runAction(call.arguments as String);
+        }
+      });
+      try {
+        final a = await _diag.invokeMethod<String>('launchAction');
+        if (a != null) _runAction(a);
+      } catch (_) {}
+    });
+  }
+
+  static const _diag = MethodChannel('pdf_scanner/diag');
+
+  /// اختصارات أيقونة التطبيق
+  void _runAction(String action) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    switch (action) {
+      case 'scan':
+        setState(() => _index = AppSettings.instance.currentTab = 0);
+        _homeKey.currentState?.scanNow();
+      case 'open':
+        setState(() => _index = AppSettings.instance.currentTab = 1);
+        ReaderHomeScreen.pickAndOpen(context);
+      case 'tools':
+        setState(() => _index = AppSettings.instance.currentTab = 2);
+    }
   }
 
   /// إذا أُغلق التطبيق بشكل مفاجئ في المرة السابقة نعرض التفاصيل لإرسالها للمطور
@@ -55,7 +84,7 @@ class _MainShellState extends State<MainShell> {
             label: Text(tr('crash_send')),
             onPressed: () {
               Navigator.pop(ctx);
-              Share.share('PDF Scanner crash report\n\n$text');
+              Share.share('PDF Studio crash report\n\n$text');
             },
           ),
         ],

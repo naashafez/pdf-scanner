@@ -28,6 +28,9 @@ class AppSettings extends ChangeNotifier {
 
   /// الأصوات والاهتزاز
   bool sounds = true;
+
+  /// هل شاهد المستخدم شاشات الترحيب؟
+  bool onboarded = false;
   bool haptics = true;
 
   /// القسم المفتوح في الشريط السفلي (يُحفظ عند تغيير اللغة)
@@ -52,6 +55,7 @@ class AppSettings extends ChangeNotifier {
       signaturePath = p.getString('signaturePath');
       languageCode = p.getString('language');
       sounds = p.getBool('sounds') ?? true;
+      onboarded = p.getBool('onboarded') ?? false;
       haptics = p.getBool('haptics') ?? true;
     } catch (_) {
       // في حال فشل القراءة نستخدم القيم الافتراضية
@@ -102,6 +106,12 @@ class AppSettings extends ChangeNotifier {
       await _prefs?.setString('language', code);
     }
     await I18n.load(I18n.resolve(code));
+    notifyListeners();
+  }
+
+  void finishOnboarding() {
+    onboarded = true;
+    _prefs?.setBool('onboarded', true);
     notifyListeners();
   }
 

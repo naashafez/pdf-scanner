@@ -1,6 +1,7 @@
 // اختبارات تعمل على محاكي أندرويد في GitHub Actions:
 // تجرّب كل أدوات PDF على ملفات حقيقية، وتفتح كل شاشات التطبيق.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'package:pdf_scanner/models/scan_page.dart';
 import 'package:pdf_scanner/services/annotation_baker.dart';
 import 'package:pdf_scanner/services/app_settings.dart';
 import 'package:pdf_scanner/services/image_processor.dart';
+import 'package:pdf_scanner/services/pdf_edit.dart';
 import 'package:pdf_scanner/services/pdf_service.dart';
 import 'package:pdf_scanner/services/pdf_tools.dart';
 import 'package:pdf_scanner/services/recent_files.dart';
@@ -61,6 +63,7 @@ void main() {
     await AppSettings.instance.load();
     await I18n.load('ar');
     await RecentFiles.instance.load();
+    AppSettings.instance.onboarded = true;
     a = await _makePdf('alpha', 3);
     b = await _makePdf('beta', 2);
   });
@@ -186,6 +189,26 @@ void main() {
       final m = await PdfTools.merge([File(p), scanned], 'pair');
       expect(await _count(m.path), await _count(p) + 2);
     }
+  });
+
+  test('page numbers, watermark, highlights, notes (native edit)', () async {
+    final n = await PdfEdit.apply(a, 'numbered', [
+      PdfEdit.pageNumbers(withTotal: true),
+    ]);
+    final t = await PdfTools.extractText(n.path);
+    expect(t[0].contains('1 / 3'), true);
+    expect(t[2].contains('3 / 3'), true);
+
+    final rgba = Uint8List(40 * 20 * 4)..fillRange(0, 40 * 20 * 4, 128);
+    final w = await PdfEdit.apply(a, 'wm', [PdfEdit.watermark(rgba, 40, 20, 0.6, 40)]);
+    expect(await _count(w.path), 3);
+
+    final h = await PdfEdit.apply(a, 'hl', [
+      PdfEdit.highlights([const HighlightSpec(1, [[100, 500, 300, 460]], 0xFFFFEB3B)]),
+      PdfEdit.notes([const NoteSpec(1, 100, 700, 'ملاحظة test')]),
+    ]);
+    expect(await _count(h.path), 3);
+    expect(await h.length() > await File(a).length(), true);
   });
 
   test('sounds', () async {

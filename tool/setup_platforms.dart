@@ -3,7 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-const appName = 'ماسح PDF';
+const appName = 'PDF Studio';
 const androidMinSdk = 24;
 const iosMinVersion = '15.5';
 
@@ -107,8 +107,17 @@ void _android() {
     </queries>
 </manifest>''');
     }
+    if (!m.contains('android.app.shortcuts')) {
+      final i = m.indexOf('</activity>');
+      if (i != -1) {
+        m = m.substring(0, i) +
+            '    <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />\n        ' +
+            m.substring(i);
+      }
+    }
     manifest.writeAsStringSync(m);
   }
+  _writeShortcuts();
   _writeMainActivity();
   _writeAppNames();
 
@@ -284,12 +293,80 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    private var channel: MethodChannel? = null
+    private var pendingAction: String? = null
+    private var saveResult: MethodChannel.Result? = null
+    private var savePath: String? = null
+
+    private fun actionOf(intent: android.content.Intent?): String? {
+        val a = intent?.action ?: return null
+        return if (a.startsWith("com.hawi.pdf_scanner.")) a.substringAfterLast('.') else null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pdf_scanner/diag")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "lastCrash") result.success(lastCrash()) else result.notImplemented()
+        pendingAction = actionOf(intent)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pdf_scanner/diag")
+        channel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "lastCrash" -> result.success(lastCrash())
+                "launchAction" -> {
+                    result.success(pendingAction)
+                    pendingAction = null
+                }
+                "saveToDevice" -> {
+                    val path = call.argument<String>("path")
+                    val name = call.argument<String>("name")
+                    val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                    if (path == null || name == null) {
+                        result.success(false)
+                    } else {
+                        saveResult?.success(false)
+                        saveResult = result
+                        savePath = path
+                        val i = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                        i.addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        i.type = mime
+                        i.putExtra(android.content.Intent.EXTRA_TITLE, name)
+                        try {
+                            startActivityForResult(i, 4711)
+                        } catch (e: Exception) {
+                            saveResult = null
+                            result.success(false)
+                        }
+                    }
+                }
+                else -> result.notImplemented()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        val a = actionOf(intent) ?: return
+        channel?.invokeMethod("launchAction", a)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 4711) return
+        val r = saveResult ?: return
+        saveResult = null
+        val uri = data?.data
+        val path = savePath
+        if (resultCode != RESULT_OK || uri == null || path == null) {
+            r.success(false)
+            return
+        }
+        try {
+            contentResolver.openOutputStream(uri)?.use { out ->
+                File(path).inputStream().use { it.copyTo(out) }
+            }
+            r.success(true)
+        } catch (e: Exception) {
+            r.success(false)
+        }
     }
 
     private fun lastCrash(): String? {
@@ -435,18 +512,45 @@ void _writeAppNames() {
     if (!f.path.endsWith('.json')) continue;
     final code = f.uri.pathSegments.last.replaceAll('.json', '');
     final map = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
-    String esc(Object? v) => (v ?? 'PDF Scanner')
+    String esc(Object? v) => (v ?? 'PDF Studio')
         .toString()
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll("'", r"\'");
     final name = esc(map['app_name']);
     final viewerName = esc(map['reader_home_1']);
+    final scScan = esc(map['sc_scan']);
+    final scOpen = esc(map['sc_open']);
+    final scTools = esc(map['sc_tools']);
     final dirs = [if (code == 'en') 'values', 'values-$code'];
     for (final d in dirs) {
       final dir = Directory('${res.path}/$d')..createSync(recursive: true);
       File('${dir.path}/strings.xml').writeAsStringSync(
-          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">$name</string>\n    <string name="viewer_name">$viewerName</string>\n</resources>\n');
+          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">$name</string>\n    <string name="viewer_name">$viewerName</string>\n    <string name="shortcut_scan">$scScan</string>\n    <string name="shortcut_open">$scOpen</string>\n    <string name="shortcut_tools">$scTools</string>\n</resources>\n');
     }
   }
+}
+
+/// اختصارات تظهر عند الضغط المطوّل على أيقونة التطبيق
+void _writeShortcuts() {
+  if (!Directory('android/app/src/main/res').existsSync()) return;
+  final dir = Directory('android/app/src/main/res/xml')..createSync(recursive: true);
+  String item(String id) => '''
+    <shortcut
+        android:shortcutId="$id"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_$id">
+        <intent
+            android:action="com.hawi.pdf_scanner.$id"
+            android:targetPackage="com.hawi.pdf_scanner"
+            android:targetClass="com.hawi.pdf_scanner.MainActivity" />
+    </shortcut>''';
+  File('${dir.path}/shortcuts.xml').writeAsStringSync('''<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+${item('scan')}
+${item('open')}
+${item('tools')}
+</shortcuts>
+''');
 }

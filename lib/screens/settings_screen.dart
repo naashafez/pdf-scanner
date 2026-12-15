@@ -122,6 +122,16 @@ class SettingsScreen extends StatelessWidget {
             ),
             _Header(tr('about_title')),
             const _AboutCard(),
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(tr('privacy_title')),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => launchUrl(
+                Uri.parse(
+                    'https://github.com/naashafez/pdf-scanner/blob/main/PRIVACY_POLICY.md'),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
           ],
         ),
       ),
@@ -327,7 +337,7 @@ class _AboutCard extends StatelessWidget {
                         Text(tr('app_name'),
                             style: const TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.w800)),
-                        Text(tr('about_version', {'p0': '3.0'}),
+                        Text(tr('about_version', {'p0': '4.0'}),
                             style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),

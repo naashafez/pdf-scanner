@@ -1,7 +1,7 @@
 name: pdf_scanner
 description: ماسح مستندات PDF بالكاميرا - بدون علامة مائية وبدون قيود.
 publish_to: 'none'
-version: 3.2.0+10
+version: 4.0.0+11
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -28,6 +28,10 @@ dependencies:
   printing: ^5.13.4
   # قارئ PDF (تكبير، بحث، تحديد نص)
   pdfrx: ^3.7.0
+  # تعديل ملفات PDF مباشرة (ترقيم، علامة مائية، تظليل، ملاحظات)
+  pdfrx_engine: any
+  pdfium_dart: any
+  ffi: any
   # اختيار ملف PDF من الجوال
   file_selector: ^1.0.3
   # فتح الروابط داخل ملفات PDF
@@ -73,5 +77,5 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icon/icon.png"
   remove_alpha_ios: true
-  adaptive_icon_background: "#0F766E"
+  adaptive_icon_background: "#11707F"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"

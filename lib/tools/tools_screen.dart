@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/i18n.dart';
 import '../services/sfx.dart';
+import 'edit_tools.dart';
 import 'file_tools.dart';
 import 'page_tools.dart';
 import 'tool_kit.dart';
@@ -31,6 +32,12 @@ List<_Group> _groups() {
           (i) => DeletePagesTool(info: i)),
       t(Icons.low_priority, 0xFF0EA5E9, 'organize',
           (i) => OrganizeTool(info: i)),
+    ]),
+    _Group('tools_g_edit', [
+      t(Icons.format_list_numbered, 0xFF9333EA, 'numbers',
+          (i) => PageNumbersTool(info: i)),
+      t(Icons.water_drop_outlined, 0xFF0891B2, 'watermark',
+          (i) => WatermarkTool(info: i)),
     ]),
     _Group('tools_g_optimize', [
       t(Icons.compress, 0xFF16A34A, 'compress', (i) => CompressTool(info: i)),

@@ -13,6 +13,9 @@ import '../services/sfx.dart';
 class ReaderHomeScreen extends StatelessWidget {
   const ReaderHomeScreen({super.key});
 
+  static Future<void> pickAndOpen(BuildContext context) =>
+      const ReaderHomeScreen()._pickAndOpen(context);
+
   Future<void> _pickAndOpen(BuildContext context) async {
     try {
       const group = XTypeGroup(

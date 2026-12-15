@@ -31,7 +31,7 @@ class PdfService {
     String name, {
     PageSizeOption pageSize = PageSizeOption.a4,
   }) async {
-    final doc = pw.Document(creator: 'PDF Scanner');
+    final doc = pw.Document(creator: 'PDF Studio');
     final font = pw.Font.helvetica();
 
     for (final page in pages) {

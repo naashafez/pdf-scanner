@@ -5,6 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'l10n/i18n.dart';
 import 'screens/main_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/pdf_reader_screen.dart';
 import 'services/app_settings.dart';
 import 'services/recent_files.dart';
@@ -60,7 +61,9 @@ class MyApp extends StatelessWidget {
         theme: buildAppTheme(Brightness.light),
         darkTheme: buildAppTheme(Brightness.dark),
         // إعادة بناء الواجهة كاملة عند تغيير اللغة
-        home: MainShell(key: ValueKey(I18n.code)),
+        home: settings.onboarded
+            ? MainShell(key: ValueKey(I18n.code))
+            : OnboardingScreen(onDone: settings.finishOnboarding),
       ),
     );
   }

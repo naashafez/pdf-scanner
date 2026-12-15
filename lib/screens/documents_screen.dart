@@ -10,6 +10,7 @@ import '../widgets/error_dialog.dart';
 import 'home_screen.dart' show sharePdf;
 import 'pdf_reader_screen.dart';
 import 'sign_pdf_screen.dart';
+import '../tools/tool_kit.dart' show saveToDevice, canSaveToDevice;
 import '../l10n/i18n.dart';
 import '../services/sfx.dart';
 
@@ -363,6 +364,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                 sharePdf(tileCtx, f);
                               case 'print':
                                 _print(f);
+                              case 'device':
+                                saveToDevice(context, [f]);
                               case 'sign':
                                 Navigator.of(context)
                                     .push(MaterialPageRoute(
@@ -390,6 +393,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                 child: ListTile(
                                     leading: Icon(Icons.share),
                                     title: Text(tr('documents_25')))),
+                            if (canSaveToDevice)
+                              PopupMenuItem(
+                                  value: 'device',
+                                  child: ListTile(
+                                      leading: Icon(Icons.save_alt),
+                                      title: Text(tr('save_device')))),
                             PopupMenuItem(
                                 value: 'sign',
                                 child: ListTile(

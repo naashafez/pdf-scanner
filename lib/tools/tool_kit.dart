@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -431,6 +432,38 @@ class PageGrid extends StatelessWidget {
   }
 }
 
+/// حفظ نسخة في مكان يختاره المستخدم (التنزيلات، Google Drive…) — أندرويد
+Future<void> saveToDevice(BuildContext context, List<File> files) async {
+  var saved = 0;
+  for (final f in files) {
+    final name = f.path.split('/').last;
+    final lower = name.toLowerCase();
+    final mime = lower.endsWith('.pdf')
+        ? 'application/pdf'
+        : lower.endsWith('.png')
+            ? 'image/png'
+            : lower.endsWith('.jpg')
+                ? 'image/jpeg'
+                : lower.endsWith('.docx')
+                    ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    : 'text/plain';
+    try {
+      final ok = await const MethodChannel('pdf_scanner/diag').invokeMethod<bool>(
+          'saveToDevice', {'path': f.path, 'name': name, 'mime': mime});
+      if (ok == true) saved++;
+    } catch (_) {
+      break;
+    }
+  }
+  if (saved > 0 && context.mounted) {
+    Sfx.success();
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('save_device_done', {'p0': saved}))));
+  }
+}
+
+bool get canSaveToDevice => Platform.isAndroid;
+
 /// نافذة النتيجة: أيقونة نجاح متحركة + الملفات + فتح/مشاركة
 Future<void> showToolResult(
   BuildContext context, {
@@ -534,6 +567,15 @@ Future<void> showToolResult(
                 ),
               ],
             ),
+            if (canSaveToDevice && files.length <= 5)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextButton.icon(
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(tr('save_device')),
+                  onPressed: () => saveToDevice(ctx, files),
+                ),
+              ),
             if (isPdf)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
