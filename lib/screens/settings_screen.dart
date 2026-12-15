@@ -6,6 +6,10 @@ import '../models/export_options.dart';
 import '../models/scan_page.dart';
 import '../services/app_settings.dart';
 import '../services/ocr_service.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../services/sfx.dart';
+import 'help_screen.dart';
 import 'signature_pad_screen.dart';
 import '../l10n/i18n.dart';
 
@@ -86,6 +90,32 @@ class SettingsScreen extends StatelessWidget {
             ),
             _Header(tr('settings_11')),
             _SignatureTile(settings: s),
+            _Header(tr('settings_effects')),
+            SwitchListTile(
+              secondary: const Icon(Icons.volume_up_outlined),
+              title: Text(tr('settings_sounds')),
+              value: s.sounds,
+              onChanged: (v) {
+                s.setSounds(v);
+                if (v) Sfx.tap();
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.vibration),
+              title: Text(tr('settings_haptics')),
+              value: s.haptics,
+              onChanged: s.setHaptics,
+            ),
+            _Header(tr('help_21')),
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: Text(tr('settings_help_open')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HelpScreen())),
+            ),
+            _Header(tr('about_title')),
+            const _AboutCard(),
           ],
         ),
       ),
@@ -222,6 +252,103 @@ class _SignatureTile extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+
+/// قسم "حول التطبيق"
+class _AboutCard extends StatelessWidget {
+  const _AboutCard();
+
+  static const _phone = '+966534227993';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset('assets/icon/icon.png',
+                        width: 52, height: 52),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(tr('app_name'),
+                            style: const TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.w800)),
+                        Text(tr('about_version', {'p0': '3.0'}),
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 28),
+              Row(
+                children: [
+                  Icon(Icons.person_outline, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(tr('about_developer'),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(Icons.phone_outlined, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Text('${tr('about_contact')}: '),
+                  const Text(_phone,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      icon: const Icon(Icons.call_outlined),
+                      label: Text(tr('about_call')),
+                      onPressed: () => launchUrl(Uri.parse('tel:$_phone')),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF25D366),
+                          foregroundColor: Colors.white),
+                      icon: const Icon(Icons.chat_outlined),
+                      label: const Text('WhatsApp'),
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://wa.me/966534227993'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

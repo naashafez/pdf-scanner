@@ -42,6 +42,11 @@ class HelpScreen extends StatelessWidget {
       tr('help_13')
     ),
     (
+      Icons.handyman_outlined,
+      tr('tools_tab'),
+      tr('help_tools')
+    ),
+    (
       Icons.chrome_reader_mode_outlined,
       tr('reader_home_1'),
       tr('help_reader')

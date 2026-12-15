@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// نافذة خطأ واضحة: عنوان مفهوم + زر إغلاق + تفاصيل تقنية مخفية يمكن نسخها
 Future<void> showErrorDialog(
@@ -9,6 +10,7 @@ Future<void> showErrorDialog(
   String? message,
   Object? error,
 }) {
+  Sfx.error();
   final details = error?.toString() ?? '';
   return showDialog<void>(
     context: context,

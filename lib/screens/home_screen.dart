@@ -20,6 +20,7 @@ import 'edit_page_screen.dart';
 import 'export_sheet.dart';
 import 'ocr_screen.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onOpenFiles});
@@ -308,6 +309,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _addImages(List<String> paths) async {
+    Sfx.shutter();
     for (var i = 0; i < paths.length; i++) {
       setState(() =>
           _busyMessage = tr('home_22', {'p0': i + 1, 'p1': paths.length}));
@@ -351,6 +353,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _deletePage(ScanPage page) async {
+    Sfx.delete();
     final index = _pages.indexOf(page);
     setState(() {
       _pages.remove(page);
@@ -517,6 +520,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showSavedSheet(File file) async {
+    Sfx.success();
     final sizeKb = (await file.length()) / 1024;
     final sizeText = sizeKb > 1024
         ? tr('home_34', {'p0': (sizeKb / 1024).toStringAsFixed(1)})

@@ -61,7 +61,21 @@ void _android() {
   if (manifest.existsSync()) {
     var m = manifest.readAsStringSync();
     if (!m.contains('application/pdf')) {
-      const filters = '''
+      const viewer = '''
+        <!-- عارض PDF مستقل: يفتح في نافذة خاصة عند فتح ملف من تطبيق آخر -->
+        <activity
+            android:name=".ViewerActivity"
+            android:exported="true"
+            android:label="@string/viewer_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.hawi.pdf_scanner.viewer"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -74,12 +88,10 @@ void _android() {
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
-            </intent-filter>''';
-      final i = m.indexOf('</intent-filter>');
-      if (i != -1) {
-        final end = i + '</intent-filter>'.length;
-        m = m.substring(0, end) + filters + m.substring(end);
-      }
+            </intent-filter>
+        </activity>
+''';
+      m = m.replaceFirst('</application>', '$viewer    </application>');
     }
     // للسماح بفتح الروابط داخل ملفات PDF (Android 11+)
     if (!m.contains('android.intent.action.VIEW" />\n            <data android:scheme="https"')) {
@@ -87,6 +99,10 @@ void _android() {
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
         </intent>
     </queries>
 </manifest>''');
@@ -239,11 +255,19 @@ void _writeMainActivity() {
       .toList();
   if (files.isEmpty) return;
   final file = files.first;
+  final viewerFile = File('${file.parent.path}/ViewerActivity.kt');
   final pkg = RegExp(r'^package\s+([\w.]+)', multiLine: true)
           .firstMatch(file.readAsStringSync())
           ?.group(1) ??
       'com.hawi.pdf_scanner';
   file.writeAsStringSync('''
+package $pkg
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()
+''');
+  viewerFile.writeAsStringSync('''
 package $pkg
 
 import android.content.Intent
@@ -255,7 +279,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-class MainActivity : FlutterActivity() {
+class ViewerActivity : FlutterActivity() {
+    override fun getDartEntrypointFunctionName(): String = "viewerMain"
+
     private var channel: MethodChannel? = null
     private var pendingPath: String? = null
 
@@ -334,16 +360,18 @@ void _writeAppNames() {
     if (!f.path.endsWith('.json')) continue;
     final code = f.uri.pathSegments.last.replaceAll('.json', '');
     final map = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
-    final name = (map['app_name'] ?? 'PDF Scanner')
+    String esc(Object? v) => (v ?? 'PDF Scanner')
         .toString()
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll("'", r"\'");
+    final name = esc(map['app_name']);
+    final viewerName = esc(map['reader_home_1']);
     final dirs = [if (code == 'en') 'values', 'values-$code'];
     for (final d in dirs) {
       final dir = Directory('${res.path}/$d')..createSync(recursive: true);
       File('${dir.path}/strings.xml').writeAsStringSync(
-          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">$name</string>\n</resources>\n');
+          '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">$name</string>\n    <string name="viewer_name">$viewerName</string>\n</resources>\n');
     }
   }
 }

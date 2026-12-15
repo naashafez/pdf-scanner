@@ -1,7 +1,7 @@
 name: pdf_scanner
 description: ماسح مستندات PDF بالكاميرا - بدون علامة مائية وبدون قيود.
 publish_to: 'none'
-version: 2.1.0+7
+version: 3.0.0+8
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -32,6 +32,8 @@ dependencies:
   file_selector: ^1.0.3
   # فتح الروابط داخل ملفات PDF
   url_launcher: ^6.3.1
+  # المؤثرات الصوتية
+  audioplayers: ^6.1.0
   # مشاركة/حفظ الملفات
   share_plus: ^10.1.2
   # استخراج النص من الصور (OCR)
@@ -43,14 +45,34 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   # يولّد أيقونة التطبيق لأندرويد وآيفون
-  flutter_launcher_icons: ^0.14.1
+    fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
+
+flutter_launcher_icons: ^0.14.1
 
 flutter:
   uses-material-design: true
   assets:
     - assets/i18n/
+    - assets/sounds/
+    - assets/icon/icon.png
     - assets/tessdata/
     - assets/tessdata_config.json
+
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true

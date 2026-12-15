@@ -26,6 +26,10 @@ class AppSettings extends ChangeNotifier {
   /// لغة الواجهة (null = لغة الجهاز)
   String? languageCode;
 
+  /// الأصوات والاهتزاز
+  bool sounds = true;
+  bool haptics = true;
+
   /// القسم المفتوح في الشريط السفلي (يُحفظ عند تغيير اللغة)
   int currentTab = 0;
 
@@ -47,6 +51,8 @@ class AppSettings extends ChangeNotifier {
       searchable = p.getBool('searchable') ?? true;
       signaturePath = p.getString('signaturePath');
       languageCode = p.getString('language');
+      sounds = p.getBool('sounds') ?? true;
+      haptics = p.getBool('haptics') ?? true;
     } catch (_) {
       // في حال فشل القراءة نستخدم القيم الافتراضية
     }
@@ -96,6 +102,18 @@ class AppSettings extends ChangeNotifier {
       await _prefs?.setString('language', code);
     }
     await I18n.load(I18n.resolve(code));
+    notifyListeners();
+  }
+
+  void setSounds(bool v) {
+    sounds = v;
+    _prefs?.setBool('sounds', v);
+    notifyListeners();
+  }
+
+  void setHaptics(bool v) {
+    haptics = v;
+    _prefs?.setBool('haptics', v);
     notifyListeners();
   }
 

@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../services/app_settings.dart';
 import 'documents_screen.dart';
-import 'help_screen.dart';
+import '../services/sfx.dart';
+import '../tools/tools_screen.dart';
 import 'home_screen.dart';
 import 'reader_home_screen.dart';
 import 'settings_screen.dart';
@@ -29,8 +30,9 @@ class _MainShellState extends State<MainShell> {
       _homeKey.currentState?.handleBack();
       return;
     }
+    Sfx.tap();
     setState(() {
-      if (index == 2) _filesVersion++; // تحديث قائمة الملفات عند فتحها
+      if (index == 3) _filesVersion++; // تحديث قائمة الملفات عند فتحها
       _index = index;
       AppSettings.instance.currentTab = index;
     });
@@ -77,15 +79,15 @@ class _MainShellState extends State<MainShell> {
         body: IndexedStack(
           index: _index,
           children: [
-            HomeScreen(key: _homeKey, onOpenFiles: () => _goTo(2)),
+            HomeScreen(key: _homeKey, onOpenFiles: () => _goTo(3)),
             ReaderHomeScreen(),
+            ToolsScreen(),
             DocumentsScreen(
               key: ValueKey(_filesVersion),
               onStartScan: () =>
                   setState(() => _index = AppSettings.instance.currentTab = 0),
             ),
             SettingsScreen(),
-            HelpScreen(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -103,6 +105,11 @@ class _MainShellState extends State<MainShell> {
               label: tr('main_shell_6'),
             ),
             NavigationDestination(
+              icon: Icon(Icons.handyman_outlined),
+              selectedIcon: Icon(Icons.handyman),
+              label: tr('tools_tab'),
+            ),
+            NavigationDestination(
               icon: Icon(Icons.folder_outlined),
               selectedIcon: Icon(Icons.folder),
               label: tr('documents_15'),
@@ -111,11 +118,6 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings),
               label: tr('main_shell_7'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.help_outline),
-              selectedIcon: Icon(Icons.help),
-              label: tr('help_21'),
             ),
           ],
         ),

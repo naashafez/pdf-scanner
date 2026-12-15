@@ -11,6 +11,7 @@ import 'home_screen.dart' show sharePdf;
 import 'pdf_reader_screen.dart';
 import 'sign_pdf_screen.dart';
 import '../l10n/i18n.dart';
+import '../services/sfx.dart';
 
 /// قسم "ملفاتي": ملفات PDF المحفوظة
 class DocumentsScreen extends StatefulWidget {
@@ -200,6 +201,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       ),
     );
     if (ok != true) return;
+    Sfx.delete();
     for (final f in files) {
       try {
         await f.delete();

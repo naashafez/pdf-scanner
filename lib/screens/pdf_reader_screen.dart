@@ -15,8 +15,11 @@ import '../l10n/i18n.dart';
 /// قارئ PDF: تكبير، بحث في النص، تحديد ونسخ، صفحات مصغرة،
 /// الانتقال لصفحة، وضع ليلي، عرض صفحة بصفحة، ويتذكر آخر صفحة.
 class PdfReaderScreen extends StatefulWidget {
-  const PdfReaderScreen({super.key, required this.path});
+  const PdfReaderScreen({super.key, required this.path, this.standalone = false});
   final String path;
+
+  /// يعمل كعارض مستقل (مفتوح من تطبيق آخر): زر الإغلاق يغلق النافذة
+  final bool standalone;
 
   @override
   State<PdfReaderScreen> createState() => _PdfReaderScreenState();
@@ -315,7 +318,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   PreferredSizeWidget _buildMainBar() {
     return AppBar(
-      leading: BackButton(),
+      leading: widget.standalone
+          ? IconButton(
+              tooltip: tr('error_dialog_3'),
+              icon: const Icon(Icons.close),
+              onPressed: () => SystemNavigator.pop(),
+            )
+          : const BackButton(),
       centerTitle: false,
       title: Text(_name, overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 16)),

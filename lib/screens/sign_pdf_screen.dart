@@ -15,6 +15,7 @@ import '../services/pdf_tools.dart';
 import '../widgets/error_dialog.dart';
 import 'annotate_screen.dart';
 import 'pdf_reader_screen.dart';
+import '../services/sfx.dart';
 
 /// توقيع ملف PDF موجود: اختر الصفحة، أضف توقيعاً/نصاً/تاريخاً، ثم "حفظ باسم".
 /// الصفحات الموقّعة تُحفظ كصورة، وباقي الصفحات تبقى كما هي تماماً.
@@ -145,6 +146,7 @@ class _SignPdfScreenState extends State<SignPdfScreen> {
       await file.writeAsBytes(bytes);
       if (!mounted) return;
       setState(() => _busy = null);
+      Sfx.success();
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(tr('sign_saved'))));
       Navigator.of(context).pushReplacement(
