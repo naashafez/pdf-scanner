@@ -175,26 +175,57 @@ class _Choice<T> extends StatelessWidget {
         final picked = await showModalBottomSheet<T>(
           context: context,
           showDragHandle: true,
-          builder: (ctx) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: Text(title, style: Theme.of(ctx).textTheme.titleMedium),
+          isScrollControlled: true,
+          builder: (ctx) {
+            final scheme = Theme.of(ctx).colorScheme;
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * 0.75),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(title,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(ctx).textTheme.titleMedium),
+                    ),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        children: [
+                          for (final entry in options.entries)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 3),
+                              child: ListTile(
+                                selected: entry.key == value,
+                                selectedTileColor:
+                                    scheme.primary.withValues(alpha: 0.1),
+                                title: Text(entry.value,
+                                    style: TextStyle(
+                                        fontWeight: entry.key == value
+                                            ? FontWeight.w700
+                                            : FontWeight.w400)),
+                                trailing: entry.key == value
+                                    ? Icon(Icons.check_circle,
+                                        color: scheme.primary)
+                                    : null,
+                                onTap: () {
+                                  Sfx.select();
+                                  Navigator.pop(ctx, entry.key);
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                for (final entry in options.entries)
-                  ListTile(
-                    title: Text(entry.value),
-                    leading: Icon(entry.key == value
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked),
-                    onTap: () => Navigator.pop(ctx, entry.key),
-                  ),
-                SizedBox(height: 8),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
         if (picked != null) onChanged(picked);
       },
