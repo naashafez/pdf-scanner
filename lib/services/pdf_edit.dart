@@ -46,7 +46,10 @@ class PdfEdit {
   ) async {
     final doc = await PdfDocument.openFile(path);
     try {
-      await doc.useNativeDocumentHandle((handle) => _run(handle, ops));
+      // يجب تنفيذ أوامر PDFium على خيط pdfrx الخلفي نفسه، لأن دوال الخطوط
+      // مسجّلة هناك؛ استدعاؤها من الخيط الرئيسي يُغلق التطبيق.
+      final handle = await doc.useNativeDocumentHandle((h) => h);
+      await PdfrxEntryFunctions.instance.compute(_runOnWorker, {'h': handle, 'ops': ops});
       final bytes = await doc.encodePdf();
       final f = await PdfService.uniqueFile(PdfService.safeName(outName));
       await f.writeAsBytes(bytes);
@@ -90,6 +93,9 @@ class PdfEdit {
 }
 
 // ───────────────────── التنفيذ داخل عامل PDFium ─────────────────────
+
+void _runOnWorker(Map<String, Object> msg) =>
+    _run(msg['h'] as int, (msg['ops'] as List).cast<Map<String, Object>>());
 
 void _run(int handle, List<Map<String, Object>> ops) {
   final p = native.pdfium;
