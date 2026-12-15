@@ -83,7 +83,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         _highlights.add(HighlightSpec(r.pageNumber, rects, color));
       }
     }
-    await sel.clearTextSelection();
+    await _controller.textSelectionDelegate.clearTextSelection();
     Sfx.pop();
     setState(() => _hasSelection = false);
   }
