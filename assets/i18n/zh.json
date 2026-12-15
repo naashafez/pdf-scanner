@@ -382,5 +382,10 @@
   "wm_diagonal": "斜向",
   "wm_hint": "机密",
   "wm_opacity": "不透明度",
-  "wm_text": "水印文字"
+  "wm_text": "水印文字",
+  "tools_g_edit": "编辑",
+  "tool_numbers_t": "添加页码",
+  "tool_numbers_d": "为 PDF 页面添加页码",
+  "tool_watermark_t": "添加水印",
+  "tool_watermark_d": "在页面上添加文字水印"
 }

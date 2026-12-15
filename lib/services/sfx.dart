@@ -25,9 +25,10 @@ class Sfx {
   static final Map<Sound, DateTime> _last = {};
 
   static double _volume(Sound s) => switch (s) {
-        Sound.tap || Sound.select || Sound.toggle || Sound.page => 0.35,
-        Sound.shutter => 0.4,
-        _ => 0.6,
+        // مستويات هادئة: اللمسات تكاد تُسمع، والتأكيدات أوضح قليلاً
+        Sound.tap || Sound.select || Sound.toggle || Sound.page => 0.18,
+        Sound.shutter || Sound.rotate => 0.25,
+        _ => 0.32,
       };
 
   static Future<void> play(Sound s) async {
@@ -36,7 +37,7 @@ class Sfx {
     // منع تكرار نفس الصوت بسرعة كبيرة
     final now = DateTime.now();
     final prev = _last[s];
-    if (prev != null && now.difference(prev).inMilliseconds < 60) return;
+    if (prev != null && now.difference(prev).inMilliseconds < 120) return;
     _last[s] = now;
     try {
       final p = _players[s] ??= (AudioPlayer()

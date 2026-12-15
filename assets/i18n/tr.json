@@ -382,5 +382,10 @@
   "wm_diagonal": "Çapraz",
   "wm_hint": "GİZLİ",
   "wm_opacity": "Opaklık",
-  "wm_text": "Filigran metni"
+  "wm_text": "Filigran metni",
+  "tools_g_edit": "Düzenle",
+  "tool_numbers_t": "Sayfa numaraları",
+  "tool_numbers_d": "PDF sayfalarını numaralandırın",
+  "tool_watermark_t": "Filigran",
+  "tool_watermark_d": "Sayfalara yazı damgalayın"
 }

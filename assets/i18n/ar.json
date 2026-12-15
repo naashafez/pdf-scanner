@@ -382,5 +382,10 @@
   "wm_diagonal": "مائل بزاوية",
   "wm_hint": "سري",
   "wm_opacity": "الشفافية",
-  "wm_text": "نص العلامة المائية"
+  "wm_text": "نص العلامة المائية",
+  "tools_g_edit": "تحرير",
+  "tool_numbers_t": "ترقيم الصفحات",
+  "tool_numbers_d": "أضف أرقاماً لصفحات الملف",
+  "tool_watermark_t": "علامة مائية",
+  "tool_watermark_d": "أضف نصاً شفافاً فوق الصفحات"
 }

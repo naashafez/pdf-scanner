@@ -218,6 +218,20 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
   });
 
+  testWidgets('every tool has a translated name', (tester) async {
+    for (final c in kLanguages.keys) {
+      await I18n.load(c);
+      for (final t in allTools()) {
+        expect(tr(t.titleKey), isNot(t.titleKey), reason: '$c ${t.titleKey}');
+        expect(tr(t.descKey), isNot(t.descKey), reason: '$c ${t.descKey}');
+      }
+      for (final k in ['tools_g_edit', 'tools_g_organize', 'tools_g_from_pdf', 'tools_g_optimize', 'tools_g_security', 'tools_g_to_pdf']) {
+        expect(tr(k), isNot(k), reason: '$c $k');
+      }
+    }
+    await I18n.load('ar');
+  });
+
   testWidgets('open every tab and tool screen', (tester) async {
     await tester.pumpWidget(const app.MyApp());
     await _settle(tester);

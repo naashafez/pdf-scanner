@@ -382,5 +382,10 @@
   "wm_diagonal": "En diagonale",
   "wm_hint": "CONFIDENTIEL",
   "wm_opacity": "Opacité",
-  "wm_text": "Texte du filigrane"
+  "wm_text": "Texte du filigrane",
+  "tools_g_edit": "Modifier",
+  "tool_numbers_t": "Numéros de page",
+  "tool_numbers_d": "Ajoutez des numéros aux pages",
+  "tool_watermark_t": "Filigrane",
+  "tool_watermark_d": "Apposez un texte sur les pages"
 }

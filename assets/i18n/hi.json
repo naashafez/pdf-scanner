@@ -382,5 +382,10 @@
   "wm_diagonal": "तिरछा",
   "wm_hint": "गोपनीय",
   "wm_opacity": "अपारदर्शिता",
-  "wm_text": "वॉटरमार्क टेक्स्ट"
+  "wm_text": "वॉटरमार्क टेक्स्ट",
+  "tools_g_edit": "संपादन",
+  "tool_numbers_t": "पेज नंबर",
+  "tool_numbers_d": "PDF पेजों पर नंबर जोड़ें",
+  "tool_watermark_t": "वॉटरमार्क",
+  "tool_watermark_d": "पेजों पर टेक्स्ट लगाएँ"
 }

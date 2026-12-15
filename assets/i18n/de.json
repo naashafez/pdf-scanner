@@ -382,5 +382,10 @@
   "wm_diagonal": "Diagonal",
   "wm_hint": "VERTRAULICH",
   "wm_opacity": "Deckkraft",
-  "wm_text": "Wasserzeichen-Text"
+  "wm_text": "Wasserzeichen-Text",
+  "tools_g_edit": "Bearbeiten",
+  "tool_numbers_t": "Seitenzahlen",
+  "tool_numbers_d": "Seiten nummerieren",
+  "tool_watermark_t": "Wasserzeichen",
+  "tool_watermark_d": "Text über die Seiten legen"
 }

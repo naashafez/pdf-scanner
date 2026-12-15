@@ -382,5 +382,10 @@
   "wm_diagonal": "Diagonal",
   "wm_hint": "CONFIDENTIAL",
   "wm_opacity": "Opacity",
-  "wm_text": "Watermark text"
+  "wm_text": "Watermark text",
+  "tools_g_edit": "Edit",
+  "tool_numbers_t": "Page numbers",
+  "tool_numbers_d": "Add numbers to your PDF pages",
+  "tool_watermark_t": "Watermark",
+  "tool_watermark_d": "Stamp text over your pages"
 }

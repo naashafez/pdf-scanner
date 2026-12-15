@@ -382,5 +382,10 @@
   "wm_diagonal": "Diagonal",
   "wm_hint": "CONFIDENCIAL",
   "wm_opacity": "Opacidad",
-  "wm_text": "Texto de la marca de agua"
+  "wm_text": "Texto de la marca de agua",
+  "tools_g_edit": "Editar",
+  "tool_numbers_t": "Números de página",
+  "tool_numbers_d": "Añade números a las páginas",
+  "tool_watermark_t": "Marca de agua",
+  "tool_watermark_d": "Estampa un texto en las páginas"
 }
