@@ -57,6 +57,7 @@ flutter:
     - assets/icon/icon.png
     - assets/tessdata/
     - assets/tessdata_config.json
+    - integration_test/samples/
 
   fonts:
     - family: Cairo

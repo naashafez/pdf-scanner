@@ -79,6 +79,14 @@ jobs:
       - run: dart run tool/setup_platforms.dart
       - run: flutter pub get
 
+      - name: Download sample PDFs for tests
+        run: |
+          cd integration_test/samples
+          curl -fsSL -o dummy.pdf https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf || true
+          curl -fsSL -o sample.pdf https://pdfobject.com/pdf/sample.pdf || true
+          curl -fsSL -o big.pdf https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf || true
+          ls -la
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

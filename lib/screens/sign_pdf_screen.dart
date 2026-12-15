@@ -140,8 +140,10 @@ class _SignPdfScreenState extends State<SignPdfScreen> {
         extras.add(single);
         pages[entry.key - 1] = single.pages.first;
       }
-      doc.pages = pages;
-      final bytes = await doc.encodePdf();
+      final out = await PdfDocument.createNew(sourceName: 'signed_$stamp');
+      extras.add(out);
+      out.pages = pages;
+      final bytes = await out.encodePdf();
       final file = await PdfService.uniqueFile(PdfService.safeName(name));
       await file.writeAsBytes(bytes);
       if (!mounted) return;
@@ -157,10 +159,10 @@ class _SignPdfScreenState extends State<SignPdfScreen> {
       setState(() => _busy = null);
       await showErrorDialog(context, title: tr('sign_failed'), error: e);
     } finally {
-      await doc?.dispose();
-      for (final d in extras) {
+      for (final d in extras.reversed) {
         await d.dispose();
       }
+      await doc?.dispose();
     }
   }
 

@@ -62,20 +62,26 @@ class PdfTools {
     return f;
   }
 
-  /// يفتح ملفاً، يعيد بناء قائمة صفحاته، ويحفظ النتيجة كملف جديد
+  /// يفتح ملفاً، يبني قائمة صفحات جديدة منه، ويحفظها كملف جديد.
+  /// (التعديل على مستند جديد — تعديل صفحات الملف المفتوح نفسه لا يُحفظ)
   static Future<File> rebuild(
     String path,
     String name,
     List<PdfPage> Function(List<PdfPage> pages) build, {
     String? password,
   }) async {
-    final doc = await PdfDocument.openFile(path,
+    final src = await PdfDocument.openFile(path,
         passwordProvider: password == null ? null : () => password);
+    PdfDocument? out;
     try {
-      doc.pages = build(doc.pages.toList());
-      return _save(await doc.encodePdf(removeSecurity: password != null), name);
+      out = await PdfDocument.createNew(
+          sourceName: 'edit_${DateTime.now().microsecondsSinceEpoch}');
+      out.pages = build(src.pages.toList());
+      final bytes = await out.encodePdf();
+      return await _save(bytes, name);
     } finally {
-      await doc.dispose();
+      await out?.dispose();
+      await src.dispose();
     }
   }
 
@@ -103,9 +109,10 @@ class PdfTools {
       out.pages = [
         for (final d in docs.sublist(0, docs.length - 1)) ...d.pages,
       ];
-      return _save(await out.encodePdf(), name);
+      final bytes = await out.encodePdf();
+      return await _save(bytes, name);
     } finally {
-      for (final d in docs) {
+      for (final d in docs.reversed) {
         await d.dispose();
       }
     }

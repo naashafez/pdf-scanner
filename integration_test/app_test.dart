@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
@@ -39,6 +40,13 @@ Future<String> _makePdf(String name, int pages) async {
 }
 
 Future<int> _count(String path) => PdfTools.pageCount(path);
+
+/// ضخ إطارات لمدة محددة (لا ننتظر توقف كل الحركات لأن بعضها مستمر)
+Future<void> _settle(WidgetTester tester, {int seconds = 1}) async {
+  for (var i = 0; i < seconds * 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -78,11 +86,15 @@ void main() {
           p[1],
           p[2],
         ]);
-    expect(await _count(r.path), 3);
+    final rd = await PdfDocument.openFile(r.path);
+    expect(rd.pages[0].rotation, PdfPageRotation.clockwise90);
+    expect(rd.pages[1].rotation, PdfPageRotation.none);
+    await rd.dispose();
     final d = await PdfTools.rebuild(a, 'del', (p) => [p[0], p[2]]);
     expect(await _count(d.path), 2);
     final o = await PdfTools.rebuild(a, 'org', (p) => [p[2], p[1], p[0]]);
-    expect(await _count(o.path), 3);
+    final t = await PdfTools.extractText(o.path);
+    expect(t.first.contains('page 3'), true);
   });
 
   test('compress', () async {
@@ -128,11 +140,49 @@ void main() {
         width: doc.pages[1].width, height: doc.pages[1].height, sourceName: 'sig');
     final pages = doc.pages.toList();
     pages[1] = single.pages.first;
-    doc.pages = pages;
-    final bytes = await doc.encodePdf();
-    await doc.dispose();
+    final out = await PdfDocument.createNew(sourceName: 'signed');
+    out.pages = pages;
+    final bytes = await out.encodePdf();
+    await out.dispose();
     await single.dispose();
-    expect(bytes.length > 100, true);
+    await doc.dispose();
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}/signed.pdf')..writeAsBytesSync(bytes);
+    final t = await PdfTools.extractText(f.path);
+    expect(t.length, 3);
+    expect(t[1].contains('alpha'), false); // الصفحة الثانية صارت صورة
+    expect(t[2].contains('alpha'), true);
+  });
+
+  test('merge real-world and scanned PDFs', () async {
+    final dir = await getTemporaryDirectory();
+    final samples = <String>[];
+    for (final name in ['dummy.pdf', 'sample.pdf', 'big.pdf', 'arabic.pdf']) {
+      try {
+        final data = await rootBundle.load('integration_test/samples/$name');
+        final f = File('${dir.path}/$name')
+          ..writeAsBytesSync(data.buffer.asUint8List());
+        samples.add(f.path);
+      } catch (_) {}
+    }
+    // ملف "ممسوح" بالتطبيق (صور)
+    final jpg = await PdfTools.pageToJpg(await File(a).readAsBytes(), 0);
+    final img = File('${dir.path}/scan.jpg')..writeAsBytesSync(jpg);
+    final scanned = await PdfService.create(
+        [PdfPageInput(img.path), PdfPageInput(img.path)], 'scanned sample');
+    samples.add(scanned.path);
+    debugPrint('samples: $samples');
+    var total = 0;
+    for (final p in samples) {
+      total += await _count(p);
+    }
+    final out = await PdfTools.merge([for (final p in samples) File(p)], 'merge real');
+    expect(await _count(out.path), total);
+    // ودمج كل ملف مع الممسوح
+    for (final p in samples) {
+      final m = await PdfTools.merge([File(p), scanned], 'pair');
+      expect(await _count(m.path), await _count(p) + 2);
+    }
   });
 
   test('sounds', () async {
@@ -144,29 +194,29 @@ void main() {
 
   testWidgets('open every tab and tool screen', (tester) async {
     await tester.pumpWidget(const app.MyApp());
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await _settle(tester);
 
     final nav = find.byType(NavigationDestination);
     expect(nav, findsNWidgets(5));
     for (var i = 0; i < 5; i++) {
       await tester.tap(nav.at(i));
-      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await _settle(tester);
     }
 
     // تبويب الأدوات: افتح كل أداة ثم ارجع
     await tester.tap(nav.at(2));
-    await tester.pumpAndSettle();
+    await _settle(tester);
     final tiles = find.byType(InkWell);
     final count = tiles.evaluate().length;
     for (var i = 0; i < count; i++) {
       final t = find.byType(InkWell).at(i);
       await tester.ensureVisible(t);
       await tester.tap(t);
-      await tester.pumpAndSettle(const Duration(seconds: 1));
+      await _settle(tester);
       final back = find.byType(BackButton);
       if (back.evaluate().isNotEmpty) {
         await tester.tap(back.first);
-        await tester.pumpAndSettle(const Duration(seconds: 1));
+        await _settle(tester);
       }
     }
   });
@@ -180,7 +230,8 @@ void main() {
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
     // ignore: unawaited_futures
     nav.push(MaterialPageRoute(builder: (_) => PdfReaderScreen(path: a)));
-    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await _settle(tester, seconds: 3);
+    expect(find.text('1 / 3'), findsOneWidget);
   });
 }
 
